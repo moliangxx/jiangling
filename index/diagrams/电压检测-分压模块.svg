@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" font-family="Microsoft YaHei, sans-serif">
+<style>
+.bg{fill:#0b111a}
+.t{font-size:17px;font-weight:bold;fill:#22d3ee}
+.s{font-size:10.5px;fill:#7d8fa3}
+.z{font-size:11.5px;font-weight:bold}
+.h{font-size:9.5px;font-weight:bold;fill:#67e8f9}
+.c{font-size:9.5px;fill:#cbd5e1}
+.sk{font-size:9.5px;font-weight:bold;fill:#e6edf3}
+.nt{font-size:9.5px;fill:#7d8fa3}
+.w{font-size:9.5px;fill:#fca5a5}
+</style>
+<rect width="1120" height="640" class="bg"/>
+<text x="24" y="34" class="t">电压检测模块接线图（5:1 分压）</text>
+<text x="24" y="54" class="s">实物丝印 S / + / −　·　S → GPIO8(ADC1_CH7)，蓝端子 VCC/GND 并到电池正负极</text>
+<rect x="24" y="72" width="336" height="372" rx="8" fill="#0d1622" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="38" y="92" class="z" fill="#fbbf24">实物外形 · 3 针自左向右 S / + / −</text>
+<rect x="120" y="150" width="200" height="196" rx="4" fill="#1b3f7a" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="146" y="232" class="nt" transform="rotate(-90 136 302)">Voltage Sensor</text>
+<text x="306" y="232" class="nt" transform="rotate(90 306 232)">VCC≤25V</text>
+<circle cx="220" cy="214" r="20" fill="#8b6914" stroke="#e0b64a" stroke-width="1.5"/>
+<circle cx="220" cy="214" r="7" fill="#0b111a"/>
+<rect x="150" y="150" width="10" height="24" fill="#cbd5e1"/>
+<rect x="190" y="150" width="10" height="24" fill="#cbd5e1"/>
+<rect x="141" y="132" width="18" height="16" rx="2" fill="#fbbf24"/>
+<text x="150" y="106" class="sk" text-anchor="middle">S</text>
+<text x="150" y="122" class="nt" text-anchor="middle">GPIO8</text>
+<rect x="201" y="132" width="18" height="16" rx="2" fill="#fbbf24"/>
+<text x="210" y="106" class="sk" text-anchor="middle">+</text>
+<text x="210" y="122" class="nt" text-anchor="middle">电池正极</text>
+<rect x="261" y="132" width="18" height="16" rx="2" fill="#fbbf24"/>
+<text x="270" y="106" class="sk" text-anchor="middle">−</text>
+<text x="270" y="122" class="nt" text-anchor="middle">公共地</text>
+<rect x="150" y="346" width="140" height="56" rx="4" fill="#123f6b" stroke="#60a5fa" stroke-width="1.5"/>
+<circle cx="185" cy="374" r="11" fill="#0b111a" stroke="#94a3b8" stroke-width="2"/>
+<circle cx="255" cy="374" r="11" fill="#0b111a" stroke="#94a3b8" stroke-width="2"/>
+<text x="185" y="400" class="nt" text-anchor="middle">VCC</text>
+<text x="255" y="400" class="nt" text-anchor="middle">GND</text>
+<text x="150" y="334" class="nt">蓝端子（接电池）</text>
+<text x="384" y="96" class="h">序号</text>
+<text x="416" y="96" class="h">丝印</text>
+<text x="508" y="96" class="h">功能</text>
+<text x="744" y="96" class="h">接主控</text>
+<text x="886" y="96" class="h">复用 / 限制</text>
+<line x1="380" y1="103" x2="1096" y2="103" stroke="#1f2f3f"/>
+<text x="384" y="132" class="nt">1</text>
+<text x="416" y="132" class="sk">S</text>
+<text x="508" y="132" class="c">分压输出（模块→主控）</text>
+<text x="744" y="132" class="sk">GPIO8</text>
+<text x="886" y="132" class="c">ADC1_CH7；WiFi 下 ADC2 不可用，必须 ADC1</text>
+<line x1="380" y1="142" x2="1096" y2="142" stroke="#16222f"/>
+<text x="384" y="164" class="nt">2</text>
+<text x="416" y="164" class="sk">+</text>
+<text x="508" y="164" class="c">分压电阻上端</text>
+<text x="744" y="164" class="sk">电池正极</text>
+<text x="886" y="164" class="c">与蓝端子 VCC 同电位；接 3.3 V 会与电池短路</text>
+<line x1="380" y1="174" x2="1096" y2="174" stroke="#16222f"/>
+<text x="384" y="196" class="nt">3</text>
+<text x="416" y="196" class="sk">−</text>
+<text x="508" y="196" class="c">分压电阻下端</text>
+<text x="744" y="196" class="sk">公共地</text>
+<text x="886" y="196" class="c">与蓝端子 GND、主板 GND 同一点</text>
+<line x1="380" y1="206" x2="1096" y2="206" stroke="#16222f"/>
+<text x="384" y="228" class="nt">4</text>
+<text x="416" y="228" class="sk">VCC</text>
+<text x="508" y="228" class="c">蓝端子·被测电压正极</text>
+<text x="744" y="228" class="sk">电池原始电压 +</text>
+<text x="886" y="228" class="c">取自电池正极（不经降压），不是 5V/3.3V</text>
+<line x1="380" y1="238" x2="1096" y2="238" stroke="#16222f"/>
+<text x="384" y="260" class="nt">5</text>
+<text x="416" y="260" class="sk">GND</text>
+<text x="508" y="260" class="c">蓝端子·被测电压负极</text>
+<text x="744" y="260" class="sk">公共地</text>
+<text x="886" y="260" class="c">与电池负极共地</text>
+<rect x="372" y="288" width="724" height="180" rx="8" fill="#111a25" stroke="#1f2f3f"/>
+<text x="388" y="312" class="h">换算与固件口径</text>
+<text x="388" y="336" class="c">① 分压比 5:1（R1=3 kΩ / R2=750 Ω）：Vbat = ADC × 5 × VOLTAGE_CAL_GAIN；满压 8.36 V → 1.672 V，在 ADC 11 dB 档内。</text>
+<text x="388" y="356" class="c">② 固件每 100 ms 采一次，8 点滑动平均；DAT_BAT 以 0.01 V 上报；SENSOR_ENABLE 默认 0，关闭时固定报 6.80 V。</text>
+<text x="388" y="376" class="c">③ 只测电池原始电压（动力电），不要测 5 V / 3.3 V 轨，否则读数无意义。</text>
+<text x="388" y="396" class="w">④ 3 针里的“+”不可接 3.3 V：它与蓝端子 VCC 直通，等于把电池正极怼到 3.3 V 轨上。</text>
+<text x="388" y="416" class="c">⑤ VOLTAGE_CAL_GAIN 默认 1.0，用万用表对比实测值后微调（gain = 表读数 / 本模块读数）。</text>
+<text x="388" y="436" class="nt">⑥ 采样地与电机地同点汇合，避免把 20 kHz PWM 的压降算进电池电压。</text>
+<rect x="372" y="480" width="724" height="140" rx="8" fill="#111a25" stroke="#f472b6" stroke-width="1.2"/>
+<text x="388" y="502" class="h" fill="#f9a8d4">逐脚：为什么这样接 · 不接/接错会怎样</text>
+<text x="388" y="524" class="c">① S：分压后 0~1.672 V 送 ADC1_CH7；不接 = 固定报 6.80 V，误接 ADC2 = WiFi 下乱数。</text>
+<text x="388" y="542" class="c">② +：与蓝端子 VCC 直通；错接 3.3 V = 把电池正极怼上 3.3 V 轨，烧主板。</text>
+<text x="388" y="560" class="c">③ −：分压电阻下端；不接 = 分压比失效，读数虚高。</text>
+<text x="388" y="578" class="c">④ VCC：被测动力电正极；接 5 V/3.3 V 轨 = 读数无意义。</text>
+<text x="388" y="596" class="c">⑤ GND：电池负极，与③同点；不共地 = 读数漂移。</text>
+</svg>

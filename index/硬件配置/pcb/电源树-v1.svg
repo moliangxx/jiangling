@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">
+  <rect width="297" height="210" fill="#ffffff"/>
+  <text x="12" y="12" font-size="5" font-weight="700" fill="#0f172a">江灵电源树 v1 · 2026-11-21 · 单位 mm · 电流为设计上限，实测待补</text>
+  <text x="12" y="18" font-size="2.6" fill="#64748b">满压按 2S × 4.18 V = 8.36 V 计算（不再用 8.4 V）；系统电压全部取自降压模块输出；电机动力电不经降压模块</text>
+
+  <!-- 电池 -->
+  <rect x="14" y="74" width="42" height="26" rx="2" fill="#fef2f2" stroke="#b91c1c" stroke-width="0.5"/>
+  <text x="17" y="81" font-size="3" font-weight="700" fill="#b91c1c">BT1 2S 锂电</text>
+  <text x="17" y="86" font-size="2.3" fill="#334155">6.0 V（空）</text>
+  <text x="17" y="90.5" font-size="2.3" fill="#334155">8.36 V（满）</text>
+  <text x="17" y="95" font-size="2" fill="#94a3b8">容量待实测</text>
+  <text x="17" y="105" font-size="2" fill="#94a3b8">J18 XT60 18AWG</text>
+
+  <line x1="56" y1="87" x2="68" y2="87" stroke="#b91c1c" stroke-width="1"/>
+
+  <!-- 开关 -->
+  <rect x="68" y="76" width="30" height="22" rx="2" fill="#fff7ed" stroke="#c2410c" stroke-width="0.5"/>
+  <text x="71" y="83" font-size="2.8" font-weight="700" fill="#c2410c">SW1</text>
+  <text x="71" y="88" font-size="2.2" fill="#334155">总开关 ≥10A</text>
+  <text x="71" y="92.5" font-size="2" fill="#94a3b8">串在正极</text>
+
+  <line x1="98" y1="87" x2="112" y2="87" stroke="#b91c1c" stroke-width="1"/>
+  <circle cx="112" cy="87" r="2.4" fill="#b91c1c"/>
+  <text x="106" y="83" font-size="2" fill="#64748b">分电点</text>
+
+  <!-- VM 支路 -->
+  <line x1="112" y1="87" x2="112" y2="46" stroke="#b91c1c" stroke-width="1"/>
+  <line x1="112" y1="46" x2="132" y2="46" stroke="#b91c1c" stroke-width="1"/>
+  <rect x="132" y="37" width="44" height="18" rx="2" fill="#fef2f2" stroke="#b91c1c" stroke-width="0.5"/>
+  <text x="135" y="43" font-size="2.6" font-weight="700" fill="#b91c1c">J23 VM 端子</text>
+  <text x="135" y="47.5" font-size="2.1" fill="#334155">5.08-2P · 20AWG</text>
+  <text x="135" y="51.5" font-size="2.1" fill="#334155">6.0~8.36 V · 峰值 4 A</text>
+  <text x="132" y="60" font-size="2" fill="#b91c1c">【待确认】或改由模块直通</text>
+
+  <line x1="176" y1="46" x2="192" y2="46" stroke="#b91c1c" stroke-width="1"/>
+  <rect x="192" y="34" width="42" height="24" rx="2" fill="#f5f3ff" stroke="#6d28d9" stroke-width="0.5"/>
+  <text x="195" y="40" font-size="2.6" font-weight="700" fill="#6d28d9">TB6612 ×2</text>
+  <text x="195" y="44.5" font-size="2.1" fill="#334155">VM 2.5~13.5 V</text>
+  <text x="195" y="48.5" font-size="2.1" fill="#334155">VCC 3.3 V</text>
+  <text x="195" y="52.5" font-size="2.1" fill="#334155">并 470~1000 µF</text>
+
+  <line x1="234" y1="46" x2="250" y2="46" stroke="#b91c1c" stroke-width="1"/>
+  <rect x="250" y="34" width="34" height="24" rx="2" fill="#fefce8" stroke="#a16207" stroke-width="0.5"/>
+  <text x="253" y="40" font-size="2.6" font-weight="700" fill="#a16207">电机 ×4</text>
+  <text x="253" y="44.5" font-size="2.1" fill="#334155">TT 减速电机</text>
+  <text x="253" y="48.5" font-size="2.1" fill="#334155">空转 0.6 A</text>
+  <text x="253" y="52.5" font-size="2.1" fill="#334155">堵转 4 A 峰值</text>
+
+  <!-- 降压支路 -->
+  <line x1="112" y1="87" x2="112" y2="112" stroke="#b91c1c" stroke-width="1"/>
+  <line x1="112" y1="112" x2="132" y2="112" stroke="#b91c1c" stroke-width="1"/>
+  <rect x="132" y="102" width="48" height="20" rx="2" fill="#f0fdf4" stroke="#15803d" stroke-width="0.5"/>
+  <text x="135" y="108" font-size="2.6" font-weight="700" fill="#15803d">DCP3512 降压</text>
+  <text x="135" y="112.5" font-size="2.1" fill="#334155">IN 6.0~8.36 V</text>
+  <text x="135" y="116.5" font-size="2.1" fill="#334155">OUT 3V3 / 5V ×2</text>
+  <text x="132" y="127" font-size="2" fill="#94a3b8">J19 KF301-2P 18AWG</text>
+
+  <line x1="180" y1="112" x2="196" y2="112" stroke="#15803d" stroke-width="1"/>
+  <line x1="196" y1="78" x2="196" y2="132" stroke="#15803d" stroke-width="1"/>
+  <line x1="196" y1="78" x2="206" y2="78" stroke="#15803d" stroke-width="1"/>
+  <line x1="196" y1="105" x2="206" y2="105" stroke="#15803d" stroke-width="1"/>
+  <line x1="196" y1="132" x2="206" y2="132" stroke="#15803d" stroke-width="1"/>
+
+  <!-- 3V3 -->
+  <rect x="206" y="69" width="56" height="18" rx="2" fill="#f0fdf4" stroke="#15803d" stroke-width="0.5"/>
+  <text x="209" y="75" font-size="2.5" font-weight="700" fill="#15803d">3V3 · ≤0.6 A</text>
+  <text x="209" y="79.5" font-size="2.1" fill="#334155">J20 → 测速 VCC（单路 GPIO15）</text>
+  <text x="209" y="83.5" font-size="2.1" fill="#334155">TCRT5000 ×1 ≈ 20 mA</text>
+
+  <text x="266" y="76" font-size="2.1" fill="#475569">不与主板 3V3 并联</text>
+  <text x="266" y="80" font-size="1.9" fill="#94a3b8">（两个稳压器对顶）</text>
+
+  <!-- 5V OUT1 -->
+  <rect x="206" y="96" width="56" height="18" rx="2" fill="#f0fdf4" stroke="#15803d" stroke-width="0.5"/>
+  <text x="209" y="102" font-size="2.5" font-weight="700" fill="#15803d">5V OUT1 · ≤1.0 A</text>
+  <text x="209" y="106.5" font-size="2.1" fill="#334155">J21 → 主板 5V</text>
+  <text x="209" y="110.5" font-size="2.1" fill="#334155">+ 副板（WiFi/摄像 ≈0.5 A）</text>
+
+  <!-- 5V OUT2 -->
+  <rect x="206" y="123" width="56" height="20" rx="2" fill="#fff7ed" stroke="#c2410c" stroke-width="0.5"/>
+  <text x="209" y="129" font-size="2.5" font-weight="700" fill="#c2410c">5V OUT2 · ≤3.0 A</text>
+  <text x="209" y="133.5" font-size="2.1" fill="#334155">J22 → 音频 0.5 A</text>
+  <text x="209" y="137.5" font-size="2.1" fill="#334155">舵机 ×2（峰值 2 A）+ 超声 15 mA</text>
+  <text x="209" y="141.5" font-size="2" fill="#b91c1c">就近并 1000 µF / ≥10 V</text>
+
+  <text x="266" y="129" font-size="2.1" fill="#475569">功放与舵机分线走</text>
+  <text x="266" y="133" font-size="1.9" fill="#94a3b8">避免瞬态互拉</text>
+
+  <!-- 电流预算表 -->
+  <rect x="14" y="150" width="270" height="46" rx="2" fill="#ffffff" stroke="#334155" stroke-width="0.5"/>
+  <text x="17" y="156" font-size="2.8" font-weight="700" fill="#0f172a">支路电流预算</text>
+  <g font-size="2.1" fill="#334155">
+    <text x="17" y="162" font-weight="700" fill="#0f172a">支路            电压            上限      典型负载                          线径      备注</text>
+    <line x1="17" y1="163.5" x2="281" y2="163.5" stroke="#cbd5e1" stroke-width="0.2"/>
+    <text x="17" y="168">电池 → SW1      6.0~8.36 V      ≥10 A     电机峰值 + 系统                     18AWG     开关需耐峰值</text>
+    <text x="17" y="172.5">VM 动力         6.0~8.36 V      4 A 峰值   4×TT 电机（堵转）                  20AWG     不经降压模块（待确认）</text>
+    <text x="17" y="177">3V3            3.3 V          0.6 A      4×TCRT5000 ≈ 80 mA                 22AWG     不与主板 3V3 并联</text>
+    <text x="17" y="181.5">5V OUT1        5.0 V          1.0 A      主板 + 副板 ≈ 0.5~0.7 A             20AWG     副板峰值待实测</text>
+    <text x="17" y="186">5V OUT2        5.0 V          3.0 A      音频 0.5 A + 舵机 ≤2 A + 超声      20AWG     并 1000 µF</text>
+    <text x="17" y="190.5">合计（不含电机） —              4.1 A      —                                  —         降压模块额定待查</text>
+  </g>
+
+  <text x="14" y="203" font-size="1.9" fill="#94a3b8">说明：以上为设计上限，非实测；DCP3512 的额定输出电流与直通能力查不到，需查规格书或实测。所有地线最终汇于一点（电池负极），电机地与逻辑地共地。</text>
+</svg>

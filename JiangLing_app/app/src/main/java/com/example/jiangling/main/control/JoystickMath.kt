@@ -32,8 +32,8 @@ import kotlin.math.hypot
 /** 死区：拖拽幅度小于半径的这个比例视为回中，不发方向 */
 const val JOYSTICK_DEAD_ZONE = 0.22f
 
-/** 统一节拍：按住期间约 200ms 下发一帧（手指不动也重发，防板子超时自停） */
-const val SEND_PERIOD_MS = 200L
+/** 统一节拍：按住期间约 40ms 下发一帧（40ms 覆盖模型，120ms 无新帧由固件自停） */
+const val SEND_PERIOD_MS = 50L
 
 /** 八方位 */
 enum class DriveWay {
@@ -45,13 +45,7 @@ enum class DriveWay {
     BACKWARD_LEFT,
     BACKWARD_RIGHT,
     LEFT,
-    RIGHT;
-
-    /**
-     * 正左 / 正右需要横向平移，差速车做不到：
-     * 命中时**不下发任何命令**，只让轮盘给限位提示。
-     */
-    val isLateral: Boolean get() = this == LEFT || this == RIGHT
+    RIGHT
 }
 
 /**
@@ -107,11 +101,6 @@ fun resolveJoystick(
         else -> DriveWay.BACKWARD
     }
 
-    val forwardSign = when (way) {
-        DriveWay.FORWARD, DriveWay.FORWARD_LEFT, DriveWay.FORWARD_RIGHT -> 1f
-        DriveWay.BACKWARD, DriveWay.BACKWARD_LEFT, DriveWay.BACKWARD_RIGHT -> -1f
-        else -> 0f
-    }
     /*
      * 转向符号按定稿协议 `0xEB.turn`：正 = 左转（俯视逆时针）。
      *
@@ -119,19 +108,24 @@ fun resolveJoystick(
      * 轮速差方向相反，所以后退两格与前进两格符号**相反**：
      *   左前 +T / 右前 −T / 左后 −T / 右后 +T（见 命令.md §「八方位映射」）
      *
-     * 正左 / 正右也给出纯转向分量（forward=0、turn=±T）：差速车做不到横移，
-     * 移动轮盘按 [DriveWay.isLateral] 拦截不下发；但云台 `0xEC` 需要用它做水平偏航。
+     * 正左 / 正右给出纯转向分量（forward=0、turn=±T）：差速车不能横移，但**能原地转向**，
+     * 所以这两格照常下发，固件按 `左轮=drive−turn`、`右轮=drive+turn` 合成原地自转。
+     *
+     * 2026-11-26 修改（原实现为「方位 + 两轴满幅」，上面这段方向约定保留不变）：
+     *   旧代码斜向 45° 时 forward / turn 都是 ±magnitude，固件合成后一侧轮顶到 100%，
+     *   斜推会变成急转。现在按直角坐标分解：forward = mag·cos(θ)、turn = ±mag·sin(θ)，
+     *   两分量合成模仍等于 mag；没有横向（平移）分量，始终只驱动左右两轮。
      */
-    val turnSign = when (way) {
-        DriveWay.FORWARD_LEFT, DriveWay.BACKWARD_RIGHT, DriveWay.LEFT -> 1f
-        DriveWay.FORWARD_RIGHT, DriveWay.BACKWARD_LEFT, DriveWay.RIGHT -> -1f
-        else -> 0f
-    }
+    val rad = Math.toRadians(angle.toDouble())
+    val forwardComp = (magnitude * kotlin.math.cos(rad)).toFloat()
+    // 前进半区 turn 与 sin 反号（右推 = 右转）；后退半区同号（车尾朝外摆）。
+    val turnComp = (magnitude * kotlin.math.sin(rad)).toFloat()
+    val turnSigned = if (forwardComp >= 0f) -turnComp else turnComp
 
     return JoystickVector(
         way = way,
-        forward = forwardSign * magnitude,
-        turn = turnSign * magnitude,
+        forward = forwardComp,
+        turn = turnSigned,
         magnitude = magnitude
     )
 }

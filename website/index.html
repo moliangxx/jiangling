@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>江灵 JiangLing · ESP32-S3 四驱智能小车</title>
+<meta name="description" content="江灵是一台 ESP32-S3 四驱智能小车：Android App 控制端 + 主板固件 + 摄像头副板，自研二进制通信协议，支持视频回传、语音对讲与 AI 对话。">
+<meta name="theme-color" content="#070a10">
+<meta property="og:title" content="江灵 JiangLing · ESP32-S3 四驱智能小车">
+<meta property="og:description" content="双板架构、单通道 WiFi、自研 V21 帧协议。一个仓库讲清硬件、协议与固件分工。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070a10'/%3E%3Ctext x='32' y='45' font-size='36' font-family='Microsoft YaHei,sans-serif' font-weight='bold' fill='%2343e0c2' text-anchor='middle'%3E%E6%B1%9F%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="brand" href="#top">
+    <span class="brand-mark">江</span>
+    <span class="brand-text">江灵<em>JiangLing</em></span>
+  </a>
+  <nav class="nav-links" aria-label="页面导航">
+    <a href="#overview">概览</a>
+    <a href="#arch">架构</a>
+    <a href="#hardware">硬件</a>
+    <a href="#diagrams">接线图</a>
+    <a href="#protocol">协议</a>
+    <a href="#status">进度</a>
+  </nav>
+  <a class="nav-cta" href="https://github.com/moliangxx/jiangling" target="_blank" rel="noopener">源码仓库</a>
+</header>
+
+<main>
+
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="badge"><span class="pulse"></span>ESP32-S3 · 四驱智能小车 · 单通道 WiFi</p>
+      <h1>江灵<span class="h1-sub">JiangLing</span></h1>
+      <p class="lead">
+        一台会看、会听、会对话的四驱小车。主板负责控制、网络与语音，副板专职摄像头，
+        Android App 只连一个地址、握一次手——剩下的事交给一套自研二进制协议。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#arch">查看系统架构</a>
+        <a class="btn" href="#protocol">通信协议</a>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>4</dt><dd>驱动轮 · 1:48 减速</dd></div>
+        <div><dt>2</dt><dd>块 ESP32-S3</dd></div>
+        <div><dt>5+LEN</dt><dd>帧长（字节）</dd></div>
+        <div><dt>921600</dt><dd>板间 UART</dd></div>
+      </dl>
+    </div>
+
+    <aside class="console" aria-label="链路日志示例">
+      <div class="console-bar">
+        <span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>
+        <span class="console-title">jiangling · ctrl uplink</span>
+        <span class="live">LIVE</span>
+      </div>
+      <div class="console-body">
+        <p><span class="t">0x87</span> DAT_INIT_STATE · role=main · peer=online</p>
+        <p><span class="t">0x8E</span> DAT_ACK · cmd=<span class="v">0xE9</span> seq=<span class="v">42</span> reason=<span class="v">0</span></p>
+        <p><span class="t">0x82</span> DAT_WHEEL · leftRps=<span class="v">2.10</span> rightRps=<span class="v">2.10</span></p>
+        <p><span class="t">0x8A</span> DAT_PEER_INFO · ip=192.168.4.2 · rssi=<span class="v">-52</span></p>
+        <p><span class="t">0x8F</span> DAT_ACTION_STATE · cmd=<span class="v">0xEC</span> state=<span class="v">done</span></p>
+        <p class="dim">&gt; video :81 mjpeg 640x480@10fps q60</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section id="overview" class="section">
+    <div class="sec-head">
+      <p class="sec-index">01 / 项目概览</p>
+      <h2>两块板，一条链路，一套协议</h2>
+      <p class="sec-desc">把实时控制、视频回传和 AI 语音拆到明确的边界上，任何一条链路出问题都不会拖垮另一条。</p>
+    </div>
+
+    <div class="grid-4">
+      <article class="card">
+        <h3>双板分工</h3>
+        <p>主板做命令解析、WiFi 会话与语音；副板只做摄像头与视频推流，通过串口把状态交给主板汇总。</p>
+        <p class="card-meta">主板 ↔ 副板 · UART 921600 8N1</p>
+      </article>
+      <article class="card">
+        <h3>单通道 WiFi</h3>
+        <p>蓝牙方案已整体移除。上电即 STA 连手机热点，AP 仅作兜底配网口，指挥、遥测、视频共用一条无线链路。</p>
+        <p class="card-meta">UDP 8081 命令 · TCP 8080 回程</p>
+      </article>
+      <article class="card">
+        <h3>自研二进制帧</h3>
+        <p>固定 5 字节开销，CRC-8 校验，一包一帧不跨包拼接；回执并入 DAT 上报，执行结果单独成帧。</p>
+        <p class="card-meta">AA | SEQ | TYPE | LEN | PAYLOAD | CRC8</p>
+      </article>
+      <article class="card">
+        <h3>可复刻成本</h3>
+        <p>电子元件 152 元、车体结构 90 元，整车不到 250 元；全部选型、引脚与价格都写在文档里。</p>
+        <p class="card-meta">整车 ¥241.59（不含工具）</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= ARCHITECTURE ================= -->
+  <section id="arch" class="section">
+    <div class="sec-head">
+      <p class="sec-index">02 / 系统架构</p>
+      <h2>命令只到主板，视频直连副板</h2>
+      <p class="sec-desc">App 与主板建立唯一一条 V21 会话，SEQ 与去重表全局只有一份；副板不监听命令端口，只执行转发命令、自顾推流。</p>
+    </div>
+
+    <div class="arch">
+      <article class="node">
+        <span class="node-tag">CLIENT</span>
+        <h3>手机 App</h3>
+        <p class="node-sub">Android · Kotlin + Compose</p>
+        <ul>
+          <li>差速轮盘与云台操控</li>
+          <li>遥测 / 日志 / 电量</li>
+          <li>视频播放与语音对讲</li>
+        </ul>
+      </article>
+
+      <div class="wire" aria-hidden="true">
+        <span class="wire-line"></span>
+        <span class="wire-label">UDP 8081<br>命令</span>
+        <span class="wire-line"></span>
+        <span class="wire-label">TCP 8080<br>回程</span>
+      </div>
+
+      <article class="node node-main">
+        <span class="node-tag">MAIN</span>
+        <h3>主板</h3>
+        <p class="node-sub">ESP32-S3 · 控制 / 网络 / 语音</p>
+        <ul>
+          <li>V21 会话 · SEQ 唯一持有</li>
+          <li>电机、云台、屏幕、传感器</li>
+          <li>AI 语音上行与播报</li>
+        </ul>
+      </article>
+
+      <div class="wire" aria-hidden="true">
+        <span class="wire-line"></span>
+        <span class="wire-label">UART 921600<br>8N1</span>
+        <span class="wire-line"></span>
+      </div>
+
+      <article class="node node-peer">
+        <span class="node-tag">PEER</span>
+        <h3>副板</h3>
+        <p class="node-sub">ESP32-S3 + OV3660</p>
+        <ul>
+          <li>MJPEG over HTTP</li>
+          <li>摄像头与帧缓冲</li>
+          <li>心跳 / 端点上报</li>
+        </ul>
+      </article>
+    </div>
+
+    <div class="arch-direct">
+      <span class="arch-direct-label">副板 → 手机：MJPEG 视频流 :81（不经主板）</span>
+    </div>
+
+    <div class="grid-3 notes">
+      <div class="note-card">
+        <h4>会话唯一</h4>
+        <p>App 只需要连一个地址、握一次手、维护一套 SEQ 窗口。副板没有独立会话，也不分配 SEQ。</p>
+      </div>
+      <div class="note-card">
+        <h4>上电即 STA</h4>
+        <p>默认直连手机热点，不要求 App 先连板子；连续重连失败才短时开 AP，配完立即回 STA。</p>
+      </div>
+      <div class="note-card">
+        <h4>只做近程</h4>
+        <p>不做公网穿透与远程操控：手机与车在同一局域网内，省掉鉴权、NAT 与证书维护成本。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HARDWARE ================= -->
+  <section id="hardware" class="section">
+    <div class="sec-head">
+      <p class="sec-index">03 / 硬件配置</p>
+      <h2>选型、供电与引脚都定死了</h2>
+      <p class="sec-desc">每个模块记录型号、关键电气参数与对接注意点；引脚改动必须同步文档、图纸与固件。</p>
+    </div>
+
+    <div class="grid-3">
+      <article class="hw">
+        <div class="hw-top"><h3>主控 ESP32-S3</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">YD-ESP32-S3 N16R8</p>
+        <dl>
+          <div><dt>存储</dt><dd>16 MB Flash · 8 MB PSRAM</dd></div>
+          <div><dt>内核</dt><dd>双核 LX7 @ 240 MHz</dd></div>
+          <div><dt>无线</dt><dd>WiFi 4 · BLE 5.0</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>电机驱动 ×2</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">TB6612FNG 双 H 桥</p>
+        <dl>
+          <div><dt>PWM</dt><dd>20 kHz / 10 bit</dd></div>
+          <div><dt>连续电流</dt><dd>1.2 A / 通道</dd></div>
+          <div><dt>逻辑电平</dt><dd>3.3 V 直连</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>动力</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">TT 减速电机 ×4 · 1:48</p>
+        <dl>
+          <div><dt>布局</dt><dd>4WD · 65 mm 橡胶轮</dd></div>
+          <div><dt>电池</dt><dd>2S 18650 · 7.4 V</dd></div>
+          <div><dt>驱动</dt><dd>同侧前后轮同速同向</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>电源</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">DC93512 四路降压</p>
+        <dl>
+          <div><dt>输出</dt><dd>3.3 V / 5 V / 原始电压</dd></div>
+          <div><dt>功放</dt><dd>独占一路 5 V</dd></div>
+          <div><dt>动力</dt><dd>电池直供 VM</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>音频</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">MAX98357A + INMP441</p>
+        <dl>
+          <div><dt>接口</dt><dd>I2S 全双工</dd></div>
+          <div><dt>采样</dt><dd>16 kHz / 16 bit / 单声道</dd></div>
+          <div><dt>用途</dt><dd>语音上行与 TTS 播报</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>显示</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">ST7789 · 2.4 寸</p>
+        <dl>
+          <div><dt>分辨率</dt><dd>240 × 320 RGB565</dd></div>
+          <div><dt>总线</dt><dd>4 线 SPI · 40 MHz</dd></div>
+          <div><dt>字库</dt><dd>SPIFFS</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>云台</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">180° 舵机 ×2（水平 / 俯仰）</p>
+        <dl>
+          <div><dt>脉宽</dt><dd>500 ~ 2500 µs</dd></div>
+          <div><dt>刷新</dt><dd>50 Hz</dd></div>
+          <div><dt>信号</dt><dd>GPIO16 / GPIO17</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>测速</h3><span class="chip ok">已接入</span></div>
+        <p class="hw-model">TCRT5000 红外</p>
+        <dl>
+          <div><dt>位置</dt><dd>左后轮内侧</dd></div>
+          <div><dt>刻度</dt><dd>20 段黑白标记</dd></div>
+          <div><dt>上报</dt><dd>1 s 窗口换算 r/s</dd></div>
+        </dl>
+      </article>
+
+      <article class="hw">
+        <div class="hw-top"><h3>感知扩展</h3><span class="chip soon">待安装</span></div>
+        <p class="hw-model">HC-SR04 · 电压检测</p>
+        <dl>
+          <div><dt>测距</dt><dd>2 ~ 400 cm</dd></div>
+          <div><dt>测压</dt><dd>5:1 分压 · GPIO8 ADC</dd></div>
+          <div><dt>开关</dt><dd>默认关闭，可配置启用</dd></div>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= DIAGRAMS ================= -->
+  <section id="diagrams" class="section">
+    <div class="sec-head">
+      <p class="sec-index">04 / 接线图纸</p>
+      <h2>按功能分区的原图</h2>
+      <p class="sec-desc">供电、电机、主控、显示、音频、测速各自成图；点击任意一张可在新标签页查看原图。</p>
+    </div>
+
+    <div class="gallery">
+      <a class="shot wide" href="assets/mcu-esp32s3.svg" target="_blank" rel="noopener">
+        <img src="assets/mcu-esp32s3.svg" alt="主控 ESP32-S3 引脚分配图" loading="lazy">
+        <span class="shot-cap">主控 ESP32-S3 · 引脚分配</span>
+      </a>
+      <a class="shot" href="assets/copro-ov3660.svg" target="_blank" rel="noopener">
+        <img src="assets/copro-ov3660.svg" alt="副板 OV3660 接线图" loading="lazy">
+        <span class="shot-cap">副板 · OV3660</span>
+      </a>
+      <a class="shot" href="assets/motor-tb6612.svg" target="_blank" rel="noopener">
+        <img src="assets/motor-tb6612.svg" alt="TB6612FNG 电机驱动接线图" loading="lazy">
+        <span class="shot-cap">电机驱动 · TB6612FNG</span>
+      </a>
+      <a class="shot" href="assets/display-st7789.svg" target="_blank" rel="noopener">
+        <img src="assets/display-st7789.svg" alt="ST7789 屏幕接线图" loading="lazy">
+        <span class="shot-cap">屏幕 · ST7789</span>
+      </a>
+      <a class="shot" href="assets/audio-max98357a.svg" target="_blank" rel="noopener">
+        <img src="assets/audio-max98357a.svg" alt="音频模块接线图" loading="lazy">
+        <span class="shot-cap">音频 · MAX98357A + INMP441</span>
+      </a>
+      <a class="shot" href="assets/power-dc93512.svg" target="_blank" rel="noopener">
+        <img src="assets/power-dc93512.svg" alt="DC93512 降压模块接线图" loading="lazy">
+        <span class="shot-cap">降压 · DC93512</span>
+      </a>
+      <a class="shot" href="assets/voltage-sensor.svg" target="_blank" rel="noopener">
+        <img src="assets/voltage-sensor.svg" alt="电压检测分压模块接线图" loading="lazy">
+        <span class="shot-cap">电压检测 · 分压模块</span>
+      </a>
+      <a class="shot" href="assets/ir-tcrt5000.svg" target="_blank" rel="noopener">
+        <img src="assets/ir-tcrt5000.svg" alt="TCRT5000 测速模块接线图" loading="lazy">
+        <span class="shot-cap">测速 · TCRT5000</span>
+      </a>
+      <a class="shot" href="assets/ultrasonic-hc-sr04.svg" target="_blank" rel="noopener">
+        <img src="assets/ultrasonic-hc-sr04.svg" alt="HC-SR04 超声波接线图" loading="lazy">
+        <span class="shot-cap">超声波 · HC-SR04</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ================= PROTOCOL ================= -->
+  <section id="protocol" class="section">
+    <div class="sec-head">
+      <p class="sec-index">05 / 通信协议</p>
+      <h2>一条帧骨架，五个 TYPE 段</h2>
+      <p class="sec-desc">协议版本 22。TYPE 高 2 位只表示方向（命令 / 回复 / 日志 / 数据），低 6 位才是类型序号；方向非法直接丢弃。</p>
+    </div>
+
+    <div class="frame" role="img" aria-label="V21 帧结构：AA 帧头、SEQ 序号、TYPE 类型、LEN 长度、PAYLOAD 载荷、CRC8 校验">
+      <span class="byte"><b>AA</b><i>帧头</i></span>
+      <span class="byte"><b>SEQ</b><i>序号</i></span>
+      <span class="byte"><b>TYPE</b><i>类型</i></span>
+      <span class="byte"><b>LEN</b><i>长度</i></span>
+      <span class="byte grow"><b>PAYLOAD</b><i>LEN 字节 · 大端</i></span>
+      <span class="byte"><b>CRC8</b><i>CRC-8/ATM</i></span>
+    </div>
+    <p class="frame-note">帧长 = 5 + LEN 字节 · 一个 UDP 数据报只放一帧，不跨包拼接 · UART 板间帧复用同一骨架、独立 SEQ</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>通道职责</caption>
+        <thead>
+          <tr><th>通道</th><th>TYPE 段</th><th>方向</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>CMD</code> 主命令区</td><td><code>0xC0</code> ~ <code>0xEF</code></td><td>App → 板</td><td>移动、云台、配网、拍照等实时短帧</td></tr>
+          <tr><td><code>CMD_EXT</code> 扩展区</td><td><code>0x00</code></td><td>App → 板</td><td>用 familyId 承载新命令族，新功能先进这里</td></tr>
+          <tr><td><code>DAT</code> 上报</td><td><code>0x80</code> ~ <code>0xAF</code></td><td>板 → App</td><td>遥测、电量、心跳、回执与执行结果</td></tr>
+          <tr><td><code>DAT</code> 请求</td><td><code>0xB0</code> ~ <code>0xBF</code></td><td>App → 板</td><td>主动拉取状态</td></tr>
+          <tr><td><code>LOG</code></td><td><code>0x40</code> ~ <code>0x7F</code></td><td>板 → App</td><td>3 字节一条，批量合批、可丢</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-3 notes">
+      <div class="note-card">
+        <h4>回执不是独立帧</h4>
+        <p><code>0x8E DAT_ACK</code> 携带 <code>[cmdType][seq][reason]</code>，0 表示已收到，1~5 为拒收原因。</p>
+      </div>
+      <div class="note-card">
+        <h4>结果与回执分离</h4>
+        <p><code>0x8F DAT_ACTION_STATE</code> 单独上报执行状态，避免“收到”和“做完”被混为一谈。</p>
+      </div>
+      <div class="note-card">
+        <h4>弱网优先丢视频</h4>
+        <p>命令不排队、小包优先；遥测可合批可丢，视频允许降帧降质，绝不阻塞运动指令。</p>
+      </div>
+    </div>
+
+    <h3 class="sub-title">链路优先级</h3>
+    <ol class="prio">
+      <li style="--w:100%"><span class="prio-name">移动 / 云台命令</span><span class="prio-bar"></span><span class="prio-note">UDP 8081 · 300 ms 自停兜底</span></li>
+      <li style="--w:82%"><span class="prio-name">手机语音对讲</span><span class="prio-bar"></span><span class="prio-note">通话期间视频降帧或暂停</span></li>
+      <li style="--w:64%"><span class="prio-name">数据 / 日志 / 遥测</span><span class="prio-bar"></span><span class="prio-note">TCP 8080 · 批量合批</span></li>
+      <li style="--w:44%"><span class="prio-name">视频</span><span class="prio-bar"></span><span class="prio-note">允许丢帧、降质、不重传</span></li>
+      <li style="--w:26%"><span class="prio-name">AI 问答</span><span class="prio-bar"></span><span class="prio-note">语音占用或断网时整体关闭</span></li>
+    </ol>
+  </section>
+
+  <!-- ================= STATUS ================= -->
+  <section id="status" class="section">
+    <div class="sec-head">
+      <p class="sec-index">06 / 当前进度</p>
+      <h2>能跑的部分与还在路上的部分</h2>
+      <p class="sec-desc">文档里的“已实现”只写固件里真实存在的代码；规划项不会被当成既成事实。</p>
+    </div>
+
+    <div class="grid-2">
+      <article class="status-card">
+        <div class="status-head"><span class="chip ok">已完成</span><h3>控制与链路</h3></div>
+        <ul class="ticks">
+          <li>WiFi 控制通道：命令、回执、日志、遥测</li>
+          <li>差速轮盘、云台向量、300 ms 断链自停</li>
+          <li>配网与状态上报（无重启生效）</li>
+          <li>电机 PWM、屏幕、测速、电压采样</li>
+        </ul>
+      </article>
+
+      <article class="status-card">
+        <div class="status-head"><span class="chip prog">进行中</span><h3>视频与语音</h3></div>
+        <ul class="ticks">
+          <li>副板最小可跑：摄像头 + MJPEG 流 + 板间心跳</li>
+          <li>拍照命令与主板转发待补齐</li>
+          <li>AI：OTA、WSS、PCM 上下行、字幕已通</li>
+          <li>Opus 编解码与唤醒词未接；对讲 App 侧待接</li>
+        </ul>
+      </article>
+
+      <article class="status-card">
+        <div class="status-head"><span class="chip plan">规划</span><h3>整机可靠性</h3></div>
+        <ul class="ticks">
+          <li>低压告警、限速与欠压保护阈值标定</li>
+          <li>堵转识别与电流实测</li>
+          <li>电压校准增益实测确认</li>
+        </ul>
+      </article>
+
+      <article class="status-card">
+        <div class="status-head"><span class="chip plan">明确不做</span><h3>范围之外</h3></div>
+        <ul class="ticks">
+          <li>iOS 客户端（系统限制热点与自动联网）</li>
+          <li>公网远程操控与云端中继</li>
+          <li>蓝牙通道（已整体移除）</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= COST ================= -->
+  <section id="cost" class="section">
+    <div class="sec-head">
+      <p class="sec-index">07 / 成本</p>
+      <h2>整车 ¥241.59</h2>
+      <p class="sec-desc">按已知实付与标价统计；未采购与无可靠来源的项单独标注，不估算。</p>
+    </div>
+
+    <div class="cost">
+      <div class="cost-row"><span>电子元件</span><b>¥152.01</b></div>
+      <div class="cost-row"><span>车体结构件与辅料</span><b>¥89.58</b></div>
+      <div class="cost-row total"><span>整车合计（不含工具）</span><b>¥241.59</b></div>
+      <div class="cost-row"><span>工具与外设</span><b>¥37.45</b></div>
+      <div class="cost-row"><span>含工具总计</span><b>¥279.04</b></div>
+    </div>
+    <p class="cost-note">主要构成：ESP32-S3 主控 ¥22.03、副板带摄像头核心板 ¥58.40、2.4 寸彩屏 ¥21.08、降压模块 ¥14.80、音频模块 ¥14.90、两片 TB6612FNG ¥14.80。</p>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-main">
+    <div>
+      <p class="footer-brand">江灵 <span>JiangLing</span></p>
+      <p class="footer-desc">ESP32-S3 小车：Android 控制端 + 主板固件 + 摄像头副板 + 硬件与协议文档，单仓库管理。</p>
+    </div>
+    <div class="footer-links">
+      <div>
+        <p class="footer-h">仓库</p>
+        <a href="https://github.com/moliangxx/jiangling" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://gitee.com/moliangxx/jiangling" target="_blank" rel="noopener">Gitee</a>
+      </div>
+      <div>
+        <p class="footer-h">技术栈</p>
+        <span>Kotlin + Compose</span>
+        <span>ESP32-S3 · PlatformIO</span>
+        <span>MJPEG · UART</span>
+      </div>
+    </div>
+  </div>
+  <p class="footer-fine">页面内容整理自仓库 <code>index/</code> 文档与 <code>index/diagrams/</code> 原图 · 与固件实现保持同步</p>
+</footer>
+
+<script>
+  (function () {
+    var items = document.querySelectorAll('.card, .hw, .note-card, .status-card, .node, .shot');
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    items.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+
+</body>
+</html>

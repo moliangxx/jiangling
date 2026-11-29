@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="420mm" viewBox="0 0 297 420" font-family="Microsoft YaHei, Noto Sans SC, sans-serif">
+  <rect width="297" height="420" fill="#ffffff"/>
+  <text x="12" y="10" font-size="5" font-weight="700" fill="#0f172a">江灵整车接线图 v3 · 2026-11-24 · 坐标单位 mm · 所有标「待实测」的尺寸不得直接用于开料</text>
+  <text x="12" y="16" font-size="2.6" fill="#b91c1c">本版：全部外设接主板；副板改裸板只走 TX/RX；彩屏回装主板占 11/12/16/17/18/21，主板已无备用脚</text>
+
+  <!-- 主板区 -->
+  <rect x="12" y="22" width="180" height="122" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="0.5"/>
+  <text x="15" y="27" font-size="3" font-weight="700" fill="#0f172a">主板区（YD-ESP32-S3 V2.7 N16R8）· 电压/测速/彩屏/功放/舵机/电机驱动/超声全接此处 · 外形待实测</text>
+
+  <rect x="18" y="31" width="80" height="17" rx="1.5" fill="#ecfeff" stroke="#0e7490" stroke-width="0.35"/>
+  <text x="20" y="36" font-size="2.4" font-weight="700" fill="#0e7490">J1 音频 7P（功放+麦一体）</text>
+  <text x="20" y="40.5" font-size="2" fill="#334155">1 LRCLK·4  2 BCLK·5  3 SDA·6  4 DATA·7</text>
+  <text x="20" y="44.5" font-size="2" fill="#334155">5 CLK 悬空  6 GND  7 VCC(5V OUT2)</text>
+
+  <rect x="18" y="51" width="80" height="13" rx="1.5" fill="#fef2f2" stroke="#b91c1c" stroke-width="0.35"/>
+  <text x="20" y="56" font-size="2.4" font-weight="700" fill="#b91c1c">J2 电压检测 2P</text>
+  <text x="20" y="60.5" font-size="2" fill="#334155">1 S → GPIO8（ADC1_CH7）  2 GND；蓝端子接电池 +/−</text>
+
+  <rect x="18" y="67" width="80" height="14" rx="1.5" fill="#f0fdf4" stroke="#15803d" stroke-width="0.35"/>
+  <text x="20" y="72" font-size="2.4" font-weight="700" fill="#15803d">J3 单路测速 1×3P</text>
+  <text x="20" y="76.5" font-size="2" fill="#334155">1 VCC(3V3)  2 GND  3 DO → GPIO15（左后，PCNT unit0）</text>
+  <text x="20" y="80" font-size="1.85" fill="#b91c1c">原四路 16/17/18 已归彩屏，不再有测速端子</text>
+
+  <rect x="18" y="84" width="80" height="13" rx="1.5" fill="#fff7ed" stroke="#c2410c" stroke-width="0.35"/>
+  <text x="20" y="89" font-size="2.4" font-weight="700" fill="#c2410c">J4 舵机 3P×2（A/B 独立）</text>
+  <text x="20" y="93.5" font-size="1.85" fill="#334155">A:1→13  B:1→14（信号各一根） 2 +5V 3 GND（电源并）</text>
+
+  <rect x="18" y="100" width="80" height="13" rx="1.5" fill="#f0fdf4" stroke="#15803d" stroke-width="0.35"/>
+  <text x="20" y="105" font-size="2.4" font-weight="700" fill="#15803d">J5 超声 4P</text>
+  <text x="20" y="109.5" font-size="2" fill="#334155">1 VCC(5V)  2 TRIG→9  3 ECHO→10  4 GND（ECHO 需分压）</text>
+
+  <rect x="18" y="116" width="80" height="14" rx="1.5" fill="#f5f3ff" stroke="#6d28d9" stroke-width="0.35"/>
+  <text x="20" y="121" font-size="2.4" font-weight="700" fill="#6d28d9">J6 TB6612#1 控制 4P（左）</text>
+  <text x="20" y="125.5" font-size="2" fill="#334155">1 PWMA→1  2 AIN2→2  3 AIN1→42  4 STBY→41</text>
+  <text x="20" y="129" font-size="1.85" fill="#334155">模块侧 PWMB/BIN1/BIN2 并到 A 通道</text>
+
+  <rect x="104" y="31" width="84" height="14" rx="1.5" fill="#f5f3ff" stroke="#6d28d9" stroke-width="0.35"/>
+  <text x="106" y="36" font-size="2.4" font-weight="700" fill="#6d28d9">J7 TB6612#2 控制 4P（右）</text>
+  <text x="106" y="40.5" font-size="2" fill="#334155">1 PWMA→40  2 AIN2→39  3 AIN1→38  4 STBY→47</text>
+  <text x="106" y="44" font-size="1.85" fill="#334155">与 #1 同构，VM/VCC/GND 共用</text>
+
+  <rect x="104" y="48" width="84" height="28" rx="1.5" fill="#eef2ff" stroke="#4338ca" stroke-width="0.5"/>
+  <text x="106" y="53" font-size="2.5" font-weight="700" fill="#4338ca">J8 彩屏 8P（10PI-2D4TFT_V2.1 · 回装主板）</text>
+  <text x="106" y="57.5" font-size="2" fill="#334155">1 GND  2 3V3  3 SCLK→12  4 SDA→11</text>
+  <text x="106" y="61.5" font-size="2" fill="#334155">5 RST→18  6 DC→17  7 CS→16  8 BLK→21</text>
+  <text x="106" y="65.5" font-size="1.9" fill="#b91c1c">3V3/GND 从主板取；BLK 与 3V3 二选一，禁止同时接</text>
+  <text x="106" y="69" font-size="1.9" fill="#b91c1c">40 MHz FSPI；11/12 走 IOMUX，改线同步改 Pin.h</text>
+  <text x="106" y="73" font-size="1.9" fill="#b91c1c">⚠ 六个脚被屏占满，主板没有备用脚</text>
+
+  <rect x="104" y="79" width="84" height="15" rx="1.5" fill="#eef2ff" stroke="#4338ca" stroke-width="0.35"/>
+  <text x="106" y="84" font-size="2.4" font-weight="700" fill="#4338ca">J9 板间链路 4P（主板侧）</text>
+  <text x="106" y="88.5" font-size="2" fill="#334155">1 +5V(OUT1)  2 GND  3 TX(19)  4 RX(20)</text>
+  <text x="106" y="92" font-size="1.85" fill="#334155">921600 8N1；19/20 放弃内置 USB-JTAG</text>
+
+  <text x="18" y="136" font-size="2.1" fill="#b91c1c" font-weight="700">备用：无。11/12/16/17/18/21 六个脚全部被彩屏占用。</text>
+  <text x="18" y="140" font-size="2.1" fill="#475569">走线方向：J6/J7 控制线束 → 右侧电机区；J3 三线 → 左后轮内侧；J8 → 面板；J1/J5 → 车头</text>
+  <line x1="18" y1="143" x2="188" y2="143" stroke="#cbd5e1" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+  <text x="18" y="146" font-size="1.9" fill="#94a3b8">板框 152 × 102 待实测 · 固定孔 4×Φ3.2 位置待实测 · 引脚以 05-接线文档.md 为准</text>
+
+  <!-- 副板区 -->
+  <rect x="200" y="22" width="85" height="66" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="0.5"/>
+  <text x="203" y="27" font-size="3" font-weight="700" fill="#0f172a">副板区（ESP32-S3 最小系统）</text>
+  <text x="203" y="32" font-size="2.3" font-weight="700" fill="#b91c1c">裸板：不挂任何外设</text>
+
+  <rect x="203" y="36" width="79" height="15" rx="1.5" fill="#eef2ff" stroke="#4338ca" stroke-width="0.35"/>
+  <text x="205" y="41" font-size="2.3" font-weight="700" fill="#4338ca">J10 板间 4P（副板侧）</text>
+  <text x="205" y="45.5" font-size="2" fill="#334155">1 +5V  2 GND  3 TX  4 RX</text>
+  <text x="205" y="49.5" font-size="1.9" fill="#334155">与主板 J9 交叉接，921600 8N1</text>
+
+  <text x="203" y="58" font-size="2" fill="#475569">不再挂：屏 / 超声 / 功放 / 舵机 /</text>
+  <text x="203" y="62" font-size="2" fill="#475569">电机驱动 / 测速</text>
+  <text x="203" y="67" font-size="2" fill="#475569">PEER_LINK 声明保留，默认不启用</text>
+  <text x="203" y="71" font-size="1.9" fill="#94a3b8">0xCC 拍照命令无执行体，回执仍按协议返回</text>
+  <text x="203" y="75" font-size="1.9" fill="#94a3b8">如需恢复摄像头：按 vedio_idf/src/board_pins.h 另接</text>
+  <line x1="203" y1="78" x2="282" y2="78" stroke="#cbd5e1" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+  <text x="203" y="82" font-size="1.9" fill="#94a3b8">副板板框与间距待实测 · UI 由主控本地绘制</text>
+
+  <!-- 电机区 -->
+  <rect x="12" y="154" width="180" height="64" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="0.5"/>
+  <text x="15" y="159" font-size="3" font-weight="700" fill="#0f172a">电机区（4 × TT 减速电机 · 普通轮，不做闭环）· 轮距/轴距待实测</text>
+
+  <rect x="18" y="163" width="42" height="12" rx="1.5" fill="#fefce8" stroke="#a16207" stroke-width="0.35"/>
+  <text x="20" y="168" font-size="2.3" font-weight="700" fill="#a16207">J11 左前 2P</text>
+  <text x="20" y="172.5" font-size="1.9" fill="#334155">1 电机+  2 电机−（AO1/AO2）</text>
+
+  <rect x="18" y="178" width="42" height="12" rx="1.5" fill="#fefce8" stroke="#a16207" stroke-width="0.35"/>
+  <text x="20" y="183" font-size="2.3" font-weight="700" fill="#a16207">J12 左后 2P</text>
+  <text x="20" y="187.5" font-size="1.9" fill="#334155">1 电机+  2 电机−（BO1/BO2）</text>
+
+  <rect x="66" y="163" width="42" height="12" rx="1.5" fill="#fefce8" stroke="#a16207" stroke-width="0.35"/>
+  <text x="68" y="168" font-size="2.3" font-weight="700" fill="#a16207">J13 右前 2P</text>
+  <text x="68" y="172.5" font-size="1.9" fill="#334155">1 电机+  2 电机−（AO1/AO2）</text>
+
+  <rect x="66" y="178" width="42" height="12" rx="1.5" fill="#fefce8" stroke="#a16207" stroke-width="0.35"/>
+  <text x="68" y="183" font-size="2.3" font-weight="700" fill="#a16207">J14 右后 2P</text>
+  <text x="68" y="187.5" font-size="1.9" fill="#334155">1 电机+  2 电机−（BO1/BO2）</text>
+
+  <rect x="114" y="163" width="74" height="27" rx="1.5" fill="#f5f3ff" stroke="#6d28d9" stroke-width="0.35"/>
+  <text x="116" y="168" font-size="2.3" font-weight="700" fill="#6d28d9">J15/J16 TB6612 16P</text>
+  <text x="116" y="172" font-size="1.9" fill="#334155">#1 左：VM 1·VCC 2·GND 3/8/16</text>
+  <text x="116" y="175.5" font-size="1.9" fill="#334155">AO1 4·AO2 5·BO2 6·BO1 7</text>
+  <text x="116" y="179" font-size="1.9" fill="#334155">PWMA 9·AIN2 10·AIN1 11·STBY 12</text>
+  <text x="116" y="182.5" font-size="1.9" fill="#334155">BIN1 13·BIN2 14·PWMB 15（并 A）</text>
+  <text x="116" y="186.5" font-size="1.9" fill="#b91c1c">VM 走大电流端子，不经降压模块</text>
+
+  <text x="18" y="198" font-size="2" fill="#475569">走线：电机线 20AWG 双绞，沿车架内侧走；测速三线远离电机线 ≥5 mm</text>
+  <text x="18" y="202" font-size="1.9" fill="#94a3b8">J11~J14 端子型号 XH2.54-2P（可换 5.08 端子）· 线长待实测</text>
+  <line x1="18" y1="205" x2="188" y2="205" stroke="#cbd5e1" stroke-width="0.25" stroke-dasharray="1.5 1"/>
+  <text x="18" y="209" font-size="1.9" fill="#94a3b8">电机中心距 / 轮径 / 离地间隙：全部待实测</text>
+  <text x="18" y="213" font-size="1.9" fill="#94a3b8">测速只做观测，不参与电机控制（普通轮定版）</text>
+
+  <!-- 电源区 -->
+  <rect x="12" y="224" width="180" height="66" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="0.5"/>
+  <text x="15" y="229" font-size="3" font-weight="700" fill="#0f172a">电源区（电池 → 开关 → 降压模块）· 详见电源树 v1</text>
+
+  <rect x="18" y="233" width="40" height="13" rx="1.5" fill="#fef2f2" stroke="#b91c1c" stroke-width="0.35"/>
+  <text x="20" y="238" font-size="2.3" font-weight="700" fill="#b91c1c">J17 电池 XT60</text>
+  <text x="20" y="242.5" font-size="1.9" fill="#334155">1 +（6.0~8.36V）  2 −</text>
+
+  <rect x="62" y="233" width="38" height="13" rx="1.5" fill="#fff7ed" stroke="#c2410c" stroke-width="0.35"/>
+  <text x="64" y="238" font-size="2.3" font-weight="700" fill="#c2410c">SW1 总开关</text>
+  <text x="64" y="242.5" font-size="1.9" fill="#334155">≥10 A，串在电池正极</text>
+
+  <rect x="104" y="233" width="84" height="13" rx="1.5" fill="#f0fdf4" stroke="#15803d" stroke-width="0.35"/>
+  <text x="106" y="238" font-size="2.3" font-weight="700" fill="#15803d">J18 降压输入 2P</text>
+  <text x="106" y="242.5" font-size="1.9" fill="#334155">DCP3512 IN+ / IN−（5.08 端子）</text>
+
+  <rect x="18" y="250" width="52" height="11" rx="1.5" fill="#f0fdf4" stroke="#15803d" stroke-width="0.35"/>
+  <text x="20" y="255" font-size="2.3" font-weight="700" fill="#15803d">J19 3V3 输出 2P</text>
+  <text x="20" y="259" font-size="1.9" fill="#334155">→ J3 单路测速 VCC（≤0.1A）</text>
+
+  <rect x="74" y="250" width="52" height="11" rx="1.5" fill="#f0fdf4" stroke="#15803d" stroke-width="0.35"/>
+  <text x="76" y="255" font-size="2.3" font-weight="700" fill="#15803d">J20 5V OUT1 2P</text>
+  <text x="76" y="259" font-size="1.9" fill="#334155">→ 主板 5V / 副板（≤1.0A）</text>
+
+  <rect x="130" y="250" width="58" height="16" rx="1.5" fill="#f0fdf4" stroke="#15803d" stroke-width="0.35"/>
+  <text x="132" y="255" font-size="2.3" font-weight="700" fill="#15803d">J21 5V OUT2 2P</text>
+  <text x="132" y="259" font-size="1.9" fill="#334155">→ 音频 + 舵机×2 + 超声</text>
+  <text x="132" y="262.5" font-size="1.9" fill="#b91c1c">峰值按 3A 设计，就近并 1000µF</text>
+
+  <rect x="18" y="265" width="168" height="11" rx="1.5" fill="#fef2f2" stroke="#b91c1c" stroke-width="0.35"/>
+  <text x="20" y="270" font-size="2.3" font-weight="700" fill="#b91c1c">J22 VM 大电流端子 5.08-2P（待确认）</text>
+  <text x="20" y="274" font-size="1.9" fill="#334155">电池 + → SW1 → 端子 → 两片 TB6612 VM；不经降压模块；并 470~1000µF</text>
+
+  <text x="18" y="283" font-size="1.9" fill="#94a3b8">电池仓尺寸 / 开关开孔 / 端子间距：全部待实测；8.36V 为 2S 满压（2×4.18V）</text>
+  <text x="18" y="287" font-size="1.9" fill="#94a3b8">主板 3V3 同时供彩屏逻辑与两片 TB6612 逻辑电，屏背光另计</text>
+
+  <!-- 连接器表 -->
+  <rect x="200" y="96" width="85" height="252" rx="2" fill="#ffffff" stroke="#334155" stroke-width="0.5"/>
+  <text x="203" y="101" font-size="3" font-weight="700" fill="#0f172a">连接器表（1 脚位置）</text>
+  <text x="203" y="105" font-size="1.9" fill="#64748b">■ 标记在端子上打点/方焊盘为 1 脚；针数以丝印为准</text>
+
+  <g font-size="1.8" fill="#334155">
+    <text x="203" y="111" font-weight="700" fill="#0f172a">位号  型号/针数        1 脚          其余针定义              线径</text>
+    <line x1="203" y1="112.5" x2="282" y2="112.5" stroke="#cbd5e1" stroke-width="0.2"/>
+
+    <text x="203" y="117">J1    XH2.54 7P       LRCLK         BCLK·SDA·DATA·CLK·GND·VCC   26AWG</text>
+    <text x="203" y="121.5">J2    KF301 2P        S(→GPIO8)     GND                         26AWG</text>
+    <text x="203" y="126">J3    XH2.54 3P       VCC(3V3)      GND·DO(→15)                 26AWG</text>
+    <text x="203" y="130.5">J4    XH2.54 3P×2     信号          +5V·GND（→13/14）           22AWG</text>
+    <text x="203" y="135">J5    XH2.54 4P       VCC(5V)       TRIG→9·ECHO→10·GND          26AWG</text>
+    <text x="203" y="139.5">J6    XH2.54 4P       PWMA→1        AIN2→2·AIN1→42·STBY→41      26AWG</text>
+    <text x="203" y="144">J7    XH2.54 4P       PWMA→40       AIN2→39·AIN1→38·STBY→47     26AWG</text>
+    <text x="203" y="148.5">J8    XH2.54 8P       GND           3V3·SCLK12·SDA11·RST18·DC17·CS16·BL21</text>
+    <text x="203" y="153">J9    XH2.54 4P       +5V(OUT1)     GND·TX19·RX20               26AWG</text>
+    <text x="203" y="157.5">J10   XH2.54 4P       +5V           GND·TX·RX（副板侧）         26AWG</text>
+    <text x="203" y="162">J11   XH2.54 2P       电机+         电机−（左前）                20AWG</text>
+    <text x="203" y="166.5">J12   XH2.54 2P       电机+         电机−（左后）                20AWG</text>
+    <text x="203" y="171">J13   XH2.54 2P       电机+         电机−（右前）                20AWG</text>
+    <text x="203" y="175.5">J14   XH2.54 2P       电机+         电机−（右后）                20AWG</text>
+    <text x="203" y="180">J15   TB6612 16P      VM            VCC·GND·AO1/2·BO1/2·控制     混合</text>
+    <text x="203" y="184.5">J16   TB6612 16P      VM            VCC·GND·AO1/2·BO1/2·控制     混合</text>
+    <text x="203" y="189">J17   XT60 2P         +（电池）     −                            18AWG</text>
+    <text x="203" y="193.5">J18   KF301 2P        IN+           IN−（降压模块）              18AWG</text>
+    <text x="203" y="198">J19   KF301 2P        3V3+          GND                          22AWG</text>
+    <text x="203" y="202.5">J20   KF301 2P        5V+(OUT1)     GND                          20AWG</text>
+    <text x="203" y="207">J21   KF301 2P        5V+(OUT2)     GND                          20AWG</text>
+    <text x="203" y="211.5">J22   5.08 2P         VM+           GND（待确认路径）            20AWG</text>
+  </g>
+
+  <line x1="203" y1="216" x2="282" y2="216" stroke="#cbd5e1" stroke-width="0.25"/>
+
+  <text x="203" y="221" font-size="2.2" font-weight="700" fill="#0f172a">v3 相对 v2 的变化</text>
+  <text x="203" y="225.5" font-size="1.85" fill="#334155">1. 彩屏从副板回装主板：12/11/16/17/18/21</text>
+  <text x="203" y="229.5" font-size="1.85" fill="#334155">2. 副板改裸板，只留 TX/RX（19/20）</text>
+  <text x="203" y="233.5" font-size="1.85" fill="#334155">3. 四路测速收敛为单路 GPIO15</text>
+  <text x="203" y="237.5" font-size="1.85" fill="#334155">4. 主板无备用脚，J3 由 4×3P 改 1×3P</text>
+
+  <text x="203" y="245" font-size="2.2" font-weight="700" fill="#b91c1c">待确认（阻塞 PCB 定稿）</text>
+  <text x="203" y="249.5" font-size="1.85" fill="#334155">1. TB6612 VM 路径：电池直供（推荐）还是降压直通？</text>
+  <text x="203" y="253.5" font-size="1.85" fill="#334155">2. 彩屏背光走 3V3 直连还是 GPIO21 开关？</text>
+  <text x="203" y="257.5" font-size="1.85" fill="#334155">3. 板框、孔位、轮距、轴距、端子间距：全部待实测</text>
+
+  <text x="203" y="265" font-size="2.2" font-weight="700" fill="#0f172a">走线方向</text>
+  <text x="203" y="269.5" font-size="1.85" fill="#334155">电池 → SW1 → 分电点 →（J22 动力 / J18 降压）</text>
+  <text x="203" y="273.5" font-size="1.85" fill="#334155">降压 5V OUT1 → 主板 5V → J9 → 副板 J10</text>
+  <text x="203" y="277.5" font-size="1.85" fill="#334155">降压 5V OUT2 → J4 舵机 / J5 超声 / J1 音频</text>
+  <text x="203" y="281.5" font-size="1.85" fill="#334155">J6/J7 控制 → J15/J16；J15/J16 输出 → J11~J14</text>
+  <text x="203" y="285.5" font-size="1.85" fill="#334155">J8 排线 → 面板彩屏；J3 三芯 → 左后轮内侧</text>
+
+  <text x="203" y="293" font-size="2.2" font-weight="700" fill="#0f172a">线径建议（按峰值）</text>
+  <text x="203" y="297.5" font-size="1.85" fill="#334155">电池/VM：18~20AWG　电机：20AWG　舵机：22AWG</text>
+  <text x="203" y="301.5" font-size="1.85" fill="#334155">5V 支路：20AWG　3V3：22AWG　信号：26AWG</text>
+  <text x="203" y="305.5" font-size="1.85" fill="#334155">UART/测速：屏蔽线或双绞，地线单端就近接</text>
+
+  <text x="203" y="313" font-size="1.85" fill="#94a3b8">说明：本图为布局依据，不是电气原理图；</text>
+  <text x="203" y="317" font-size="1.85" fill="#94a3b8">端子型号可按库存替换，针数不变。</text>
+  <text x="203" y="321" font-size="1.85" fill="#94a3b8">所有「待实测」数值不得当实测值使用；</text>
+  <text x="203" y="325" font-size="1.85" fill="#94a3b8">引脚以 05-接线文档.md 为准。</text>
+  <text x="203" y="331" font-size="1.85" fill="#94a3b8">旧图 接线图-v2-2026-11-21.svg 已过期，请勿引用。</text>
+  <text x="203" y="339" font-size="1.85" fill="#94a3b8">底板布局图 v4 仅保留外形参考，设备归属以本图为准。</text>
+</svg>

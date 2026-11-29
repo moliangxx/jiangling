@@ -1,0 +1,363 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1460" viewBox="0 0 1500 1460" font-family="Microsoft YaHei, sans-serif">
+  <defs><style>
+    .title{font-size:20px;font-weight:bold;fill:#0f172a}
+    .sub{font-size:11px;fill:#64748b}
+    .dim{font-size:12px;font-weight:bold;fill:#b91c1c}
+    .blk{font-size:11px;font-weight:bold;fill:#f8fafc}
+    .blks{font-size:8.5px;fill:#cbd5e1}
+    .pn{font-size:9.5px;font-weight:bold;fill:#0f172a}
+    .pns{font-size:8px;fill:#475569}
+    .note{font-size:9.5px;fill:#334155}
+    .warn{font-size:9.5px;fill:#b91c1c}
+    .sec{font-size:12px;font-weight:bold;fill:#0f172a}
+    .zone{font-size:9px;font-weight:bold}
+  </style></defs>
+  <rect width="1500" height="1460" fill="#f1f5f9"/>
+
+  <text x="40" y="36" class="title">江灵小车 · PCB 底板布局 v3（96 × 160 mm）</text>
+  <text x="40" y="58" class="sub">比例 8 px = 1 mm　·　降压 59.3×45、驱动 21.46×18、功放 16.7×18.2 为实测　·　主控 28×65 + 突出 15 为待实测占位</text>
+
+  <line x1="70" y1="92" x2="838" y2="92" stroke="#94a3b8"/>
+  <line x1="70" y1="86" x2="70" y2="98" stroke="#94a3b8"/><line x1="838" y1="86" x2="838" y2="98" stroke="#94a3b8"/>
+  <text x="454" y="84" class="dim" text-anchor="middle">96 mm（&lt; 100 mm）</text>
+  <line x1="46" y1="120" x2="46" y2="1400" stroke="#94a3b8"/>
+  <line x1="40" y1="120" x2="52" y2="120" stroke="#94a3b8"/><line x1="40" y1="1400" x2="52" y2="1400" stroke="#94a3b8"/>
+  <text x="38" y="760" class="dim" text-anchor="middle" transform="rotate(-90 38 760)">160 mm</text>
+
+  <rect x="70" y="120" width="768" height="1280" rx="14" fill="#0b3b2e" stroke="#052e22" stroke-width="3"/>
+  <g stroke="#14532d" stroke-width="0.6" opacity="0.45">
+    <line x1="150" y1="120" x2="150" y2="1400"/><line x1="230" y1="120" x2="230" y2="1400"/>
+    <line x1="310" y1="120" x2="310" y2="1400"/><line x1="390" y1="120" x2="390" y2="1400"/>
+    <line x1="470" y1="120" x2="470" y2="1400"/><line x1="550" y1="120" x2="550" y2="1400"/>
+    <line x1="630" y1="120" x2="630" y2="1400"/><line x1="710" y1="120" x2="710" y2="1400"/>
+    <line x1="790" y1="120" x2="790" y2="1400"/>
+    <line x1="70" y1="200" x2="838" y2="200"/><line x1="70" y1="280" x2="838" y2="280"/>
+    <line x1="70" y1="360" x2="838" y2="360"/><line x1="70" y1="440" x2="838" y2="440"/>
+    <line x1="70" y1="520" x2="838" y2="520"/><line x1="70" y1="600" x2="838" y2="600"/>
+    <line x1="70" y1="680" x2="838" y2="680"/><line x1="70" y1="760" x2="838" y2="760"/>
+    <line x1="70" y1="840" x2="838" y2="840"/><line x1="70" y1="920" x2="838" y2="920"/>
+    <line x1="70" y1="1000" x2="838" y2="1000"/><line x1="70" y1="1080" x2="838" y2="1080"/>
+    <line x1="70" y1="1160" x2="838" y2="1160"/><line x1="70" y1="1240" x2="838" y2="1240"/>
+    <line x1="70" y1="1320" x2="838" y2="1320"/>
+  </g>
+
+  <!-- 分区 -->
+  <rect x="74" y="132" width="264" height="1000" rx="6" fill="#1d4ed8" fill-opacity="0.10" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="90" y="300" class="zone" fill="#93c5fd" transform="rotate(-90 90 300)">主控与信号区</text>
+  <rect x="352" y="132" width="486" height="222" rx="6" fill="#1d4ed8" fill-opacity="0.07" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="362" y="148" class="zone" fill="#93c5fd">接口与音频区</text>
+  <rect x="336" y="928" width="470" height="310" rx="6" fill="#dc2626" fill-opacity="0.08" stroke="#f87171" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="346" y="946" class="zone" fill="#fca5a5">电机驱动区（A/B 双通道 → 四轮）</text>
+  <rect x="306" y="1236" width="532" height="160" rx="6" fill="#dc2626" fill-opacity="0.12" stroke="#f87171" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="316" y="1256" class="zone" fill="#fca5a5">电源入口区</text>
+
+  <!-- 安装孔 -->
+  <g fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4 3">
+    <circle cx="102" cy="152" r="22"/><circle cx="806" cy="152" r="22"/>
+    <circle cx="102" cy="1368" r="22"/><circle cx="806" cy="1368" r="22"/>
+  </g>
+  <g fill="#0b3b2e" stroke="#fbbf24" stroke-width="2">
+    <circle cx="102" cy="152" r="13"/><circle cx="806" cy="152" r="13"/>
+    <circle cx="102" cy="1368" r="13"/><circle cx="806" cy="1368" r="13"/>
+  </g>
+  <text x="102" y="156" font-size="7.5" fill="#fbbf24" text-anchor="middle">M3</text>
+  <text x="806" y="156" font-size="7.5" fill="#fbbf24" text-anchor="middle">M3</text>
+  <text x="102" y="1372" font-size="7.5" fill="#fbbf24" text-anchor="middle">M3</text>
+  <text x="806" y="1372" font-size="7.5" fill="#fbbf24" text-anchor="middle">M3</text>
+
+  <!-- 主板占位（待实测） -->
+  <rect x="94" y="136" width="224" height="520" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="1.4"/>
+  <rect x="94" y="136" width="224" height="128" fill="#f59e0b" fill-opacity="0.10" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="206" y="170" font-size="8" fill="#fbbf24" text-anchor="middle">天线禁铜 ≈30 × 16</text>
+  <text x="206" y="186" font-size="7.5" fill="#fbbf24" text-anchor="middle">禁铜、禁高元件</text>
+  <text x="206" y="330" class="blk" text-anchor="middle">ESP32-S3</text>
+  <text x="206" y="350" class="blk" text-anchor="middle">DevKitC-1</text>
+  <text x="206" y="374" class="blks" text-anchor="middle">28 × 65（待实测）</text>
+  <text x="206" y="392" class="blks" text-anchor="middle">2 × 22P · 排距 22.86</text>
+  <text x="206" y="410" class="blks" text-anchor="middle">焊盘 56×23 · 占位 32 宽</text>
+  <g fill="#fbbf24">
+    <circle cx="114" cy="182" r="3"/><circle cx="114" cy="202" r="3"/><circle cx="114" cy="223" r="3"/><circle cx="114" cy="243" r="3"/>
+    <circle cx="114" cy="263" r="3"/><circle cx="114" cy="284" r="3"/><circle cx="114" cy="304" r="3"/><circle cx="114" cy="324" r="3"/>
+    <circle cx="114" cy="345" r="3"/><circle cx="114" cy="365" r="3"/><circle cx="114" cy="385" r="3"/><circle cx="114" cy="406" r="3"/>
+    <circle cx="114" cy="426" r="3"/><circle cx="114" cy="446" r="3"/><circle cx="114" cy="466" r="3"/><circle cx="114" cy="487" r="3"/>
+    <circle cx="114" cy="507" r="3"/><circle cx="114" cy="527" r="3"/><circle cx="114" cy="548" r="3"/><circle cx="114" cy="568" r="3"/>
+    <circle cx="114" cy="588" r="3"/><circle cx="114" cy="609" r="3"/>
+    <circle cx="298" cy="182" r="3"/><circle cx="298" cy="202" r="3"/><circle cx="298" cy="223" r="3"/><circle cx="298" cy="243" r="3"/>
+    <circle cx="298" cy="263" r="3"/><circle cx="298" cy="284" r="3"/><circle cx="298" cy="304" r="3"/><circle cx="298" cy="324" r="3"/>
+    <circle cx="298" cy="345" r="3"/><circle cx="298" cy="365" r="3"/><circle cx="298" cy="385" r="3"/><circle cx="298" cy="406" r="3"/>
+    <circle cx="298" cy="426" r="3"/><circle cx="298" cy="446" r="3"/><circle cx="298" cy="466" r="3"/><circle cx="298" cy="487" r="3"/>
+    <circle cx="298" cy="507" r="3"/><circle cx="298" cy="527" r="3"/><circle cx="298" cy="548" r="3"/><circle cx="298" cy="568" r="3"/>
+    <circle cx="298" cy="588" r="3"/><circle cx="298" cy="609" r="3"/>
+  </g>
+  <rect x="126" y="656" width="160" height="120" rx="3" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="206" y="690" font-size="7.5" fill="#fde68a" text-anchor="middle">USB / 串口 突出段</text>
+  <text x="206" y="708" font-size="7.5" fill="#fde68a" text-anchor="middle">15 mm（待实测）</text>
+  <text x="206" y="726" font-size="7" fill="#e2e8f0" text-anchor="middle">两侧各留 2 mm</text>
+
+  <!-- 顶部接口 -->
+  <text x="446" y="186" class="pn" text-anchor="middle">屏 8P</text>
+  <g fill="#fbbf24" stroke="#0f172a">
+    <circle cx="374" cy="168" r="5"/><circle cx="394" cy="168" r="5"/><circle cx="415" cy="168" r="5"/><circle cx="435" cy="168" r="5"/>
+    <circle cx="455" cy="168" r="5"/><circle cx="476" cy="168" r="5"/><circle cx="496" cy="168" r="5"/><circle cx="516" cy="168" r="5"/>
+  </g>
+  <text x="570" y="186" class="pn" text-anchor="middle">舵机 3P</text>
+  <g fill="#fbbf24" stroke="#0f172a">
+    <circle cx="550" cy="168" r="5"/><circle cx="570" cy="168" r="5"/><circle cx="590" cy="168" r="5"/>
+  </g>
+  <text x="644" y="186" class="pn" text-anchor="middle">超声 4P</text>
+  <g fill="#fbbf24" stroke="#0f172a">
+    <circle cx="614" cy="168" r="5"/><circle cx="634" cy="168" r="5"/><circle cx="654" cy="168" r="5"/><circle cx="674" cy="168" r="5"/>
+  </g>
+
+  <!-- 功放 + 麦克风（NS4168 一体板，实测 16.7 × 18.2；左 1×7P，右 SPK 2P） -->
+  <rect x="374" y="196" width="146" height="134" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.3"/>
+  <text x="447" y="222" class="blk" text-anchor="middle">功放 + 麦克风</text>
+  <text x="447" y="240" class="blks" text-anchor="middle">NS4168 · 本体 16.7 × 18.2</text>
+  <text x="447" y="258" class="blks" text-anchor="middle">1×7P / 2.54 = 17.78</text>
+  <rect x="504" y="242" width="13" height="30" rx="2" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="521" y="260" font-size="6.5" fill="#fde68a">SPK 2P</text>
+  <g fill="#fbbf24">
+    <circle cx="384" cy="318" r="4"/><circle cx="405" cy="318" r="4"/><circle cx="425" cy="318" r="4"/><circle cx="445" cy="318" r="4"/>
+    <circle cx="466" cy="318" r="4"/><circle cx="486" cy="318" r="4"/><circle cx="506" cy="318" r="4"/>
+  </g>
+  <text x="447" y="344" class="blks" text-anchor="middle">①LRCLK → ⑦GND（朝下）· 占位 18.7 × 19.8</text>
+
+  <!-- 分压 -->
+  <rect x="614" y="200" width="112" height="72" rx="5" fill="#0f172a" stroke="#22d3ee" stroke-width="1.3"/>
+  <text x="622" y="220" font-size="9" font-weight="bold" fill="#67e8f9">板载 5:1 分压</text>
+  <text x="622" y="236" font-size="7.5" fill="#a5f3fc">R1 3k / R2 750（1%）</text>
+  <text x="622" y="250" font-size="7.5" fill="#a5f3fc">R3 1k + C 100nF</text>
+  <text x="622" y="264" font-size="7.5" fill="#fca5a5">距降压 11 mm（待放宽）</text>
+
+  <!-- 降压 59.3 × 45（实测） -->
+  <rect x="358" y="360" width="360" height="474" rx="6" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="7 4"/>
+  <text x="370" y="384" font-size="10" font-weight="bold" fill="#fbbf24">DC 降压模块 59.3 × 45（实测）</text>
+  <text x="370" y="402" font-size="7.5" fill="#fde68a">VIN 6~30 V · 四路输出 · 四角 M3 定位孔</text>
+  <g fill="none" stroke="#fbbf24" stroke-width="1"><circle cx="374" cy="374" r="4"/><circle cx="702" cy="374" r="4"/><circle cx="374" cy="820" r="4"/><circle cx="702" cy="820" r="4"/></g>
+  <rect x="368" y="414" width="76" height="60" rx="3" fill="#1f2937" stroke="#f59e0b"/>
+  <rect x="454" y="414" width="76" height="60" rx="3" fill="#1f2937" stroke="#f59e0b"/>
+  <rect x="540" y="414" width="76" height="60" rx="3" fill="#1f2937" stroke="#f59e0b"/>
+  <rect x="626" y="414" width="76" height="60" rx="3" fill="#1f2937" stroke="#f59e0b"/>
+  <text x="406" y="440" font-size="8" fill="#fde68a" text-anchor="middle">Buck 1</text>
+  <text x="492" y="440" font-size="8" fill="#fde68a" text-anchor="middle">Buck 2</text>
+  <text x="578" y="440" font-size="8" fill="#fde68a" text-anchor="middle">Buck 3</text>
+  <text x="664" y="440" font-size="8" fill="#fde68a" text-anchor="middle">Buck 4</text>
+  <text x="368" y="504" class="blks">3.3 V / 5 V / 12 V / 可调，四路共用一块 59.3 × 45 板</text>
+  <text x="368" y="526" class="blks">输出端子在底边（3.3/5/12/ADJ），VIN 2P 在左侧；间距 待实测</text>
+  <text x="368" y="548" class="blks">孔心距、孔径、板厚、总高 均 待实测（图上无数值）</text>
+  <text x="368" y="576" class="warn" font-size="8.5">占位只算外形 59.3 × 45，端子/背面元件凸出未含，实测后再加 2~3 mm</text>
+  <text x="368" y="610" class="blks">建议端子朝上（朝接口区），输出经下方横母线；VIN 由左侧 VM 主干进</text>
+  <text x="368" y="634" class="blks">模块背面投影区不放信号线；5V 输出就近接母线，避免与分压并行</text>
+  <text x="368" y="676" class="pns">下方 1.7 mm 即横母线，其余区域留作散热与走线</text>
+
+  <!-- 5V / 3V3 / GND 横母线 -->
+  <rect x="358" y="848" width="368" height="21" fill="#dc2626"/>
+  <text x="366" y="863" font-size="8.5" font-weight="bold" fill="#fff">5V 母线 · 降压 5 A</text>
+  <rect x="358" y="872" width="368" height="21" fill="#f59e0b"/>
+  <text x="366" y="887" font-size="8.5" font-weight="bold" fill="#0f172a">3V3 母线 · 主板 3V3</text>
+  <rect x="358" y="896" width="368" height="21" fill="#0f172a" stroke="#475569"/>
+  <text x="366" y="911" font-size="8.5" font-weight="bold" fill="#e2e8f0">GND 母线 · 公共地</text>
+  <polyline points="700,834 700,869" fill="none" stroke="#dc2626" stroke-width="4"/>
+  <text x="706" y="846" font-size="7" fill="#fca5a5">5V 出</text>
+  <text x="366" y="932" font-size="7.5" fill="#94a3b8">3V3 / GND 自主板排针经过孔上母线，各模块就近打过孔，不逐根画</text>
+
+  <!-- 副板 / 红外 / 测试点 -->
+  <text x="128" y="812" class="pn">副板 4P</text>
+  <g fill="#fbbf24" stroke="#0f172a"><circle cx="118" cy="824" r="5"/><circle cx="118" cy="844" r="5"/><circle cx="118" cy="864" r="5"/><circle cx="118" cy="884" r="5"/></g>
+  <text x="130" y="900" class="pns">5V/GND/UART</text>
+  <text x="128" y="936" class="pn">红外 4P</text>
+  <g fill="#fbbf24" stroke="#0f172a"><circle cx="118" cy="948" r="5"/><circle cx="118" cy="968" r="5"/><circle cx="118" cy="988" r="5"/><circle cx="118" cy="1008" r="5"/></g>
+  <text x="130" y="1024" class="pns">AO/DO/GND/3V3</text>
+  <g>
+    <circle cx="150" cy="1090" r="4.5" fill="none" stroke="#22d3ee"/><text x="150" y="1084" font-size="7" fill="#67e8f9" text-anchor="middle">5V</text>
+    <circle cx="174" cy="1090" r="4.5" fill="none" stroke="#22d3ee"/><text x="174" y="1084" font-size="7" fill="#67e8f9" text-anchor="middle">VM</text>
+    <circle cx="218" cy="1090" r="4.5" fill="none" stroke="#22d3ee"/><text x="218" y="1084" font-size="7" fill="#67e8f9" text-anchor="middle">3V3</text>
+    <circle cx="242" cy="1090" r="4.5" fill="none" stroke="#22d3ee"/><text x="242" y="1084" font-size="7" fill="#67e8f9" text-anchor="middle">GND</text>
+    <text x="266" y="1094" font-size="7.5" fill="#67e8f9">测试点</text>
+  </g>
+
+  <!-- TB6612 本体 21.46 × 18（实测）；焊盘占位 2×8P = 20.32 × 15.24，两片本体净距 9 mm -->
+  <text x="566" y="946" font-size="8" fill="#fca5a5" text-anchor="middle">两片本体净距 9 mm（电机线 + 散热）</text>
+  <rect x="358" y="960" width="172" height="144" rx="4" fill="#1e293b" stroke="#a3e635" stroke-width="1.3"/>
+  <text x="444" y="1012" class="blk" text-anchor="middle">TB6612 #1</text>
+  <text x="444" y="1032" class="blks" text-anchor="middle">左轮组 · 本体 21.46 × 18</text>
+  <text x="444" y="1050" class="blks" text-anchor="middle">2×8P·2.54　排距 15.24　占位 22.3×21.2</text>
+  <text x="350" y="965" font-size="7.5" fill="#bef264">控制排 ▲</text>
+  <g fill="#a3e635">
+    <circle cx="373" cy="971" r="3"/><circle cx="393" cy="971" r="3"/><circle cx="414" cy="971" r="3"/><circle cx="434" cy="971" r="3"/>
+    <circle cx="454" cy="971" r="3"/><circle cx="475" cy="971" r="3"/><circle cx="495" cy="971" r="3"/><circle cx="515" cy="971" r="3"/>
+    <circle cx="373" cy="1093" r="3"/><circle cx="393" cy="1093" r="3"/><circle cx="414" cy="1093" r="3"/><circle cx="434" cy="1093" r="3"/>
+    <circle cx="454" cy="1093" r="3"/><circle cx="475" cy="1093" r="3"/><circle cx="495" cy="1093" r="3"/><circle cx="515" cy="1093" r="3"/>
+  </g>
+  <rect x="602" y="960" width="172" height="144" rx="4" fill="#1e293b" stroke="#a3e635" stroke-width="1.3"/>
+  <text x="688" y="1012" class="blk" text-anchor="middle">TB6612 #2</text>
+  <text x="688" y="1032" class="blks" text-anchor="middle">右轮组 · 本体 21.46 × 18</text>
+  <text x="688" y="1050" class="blks" text-anchor="middle">2×8P·2.54　排距 15.24　占位 22.3×21.2</text>
+  <text x="594" y="965" font-size="7.5" fill="#bef264">控制排 ▲</text>
+  <g fill="#a3e635">
+    <circle cx="617" cy="971" r="3"/><circle cx="637" cy="971" r="3"/><circle cx="658" cy="971" r="3"/><circle cx="678" cy="971" r="3"/>
+    <circle cx="698" cy="971" r="3"/><circle cx="719" cy="971" r="3"/><circle cx="739" cy="971" r="3"/><circle cx="759" cy="971" r="3"/>
+    <circle cx="617" cy="1093" r="3"/><circle cx="637" cy="1093" r="3"/><circle cx="658" cy="1093" r="3"/><circle cx="678" cy="1093" r="3"/>
+    <circle cx="698" cy="1093" r="3"/><circle cx="719" cy="1093" r="3"/><circle cx="739" cy="1093" r="3"/><circle cx="759" cy="1093" r="3"/>
+  </g>
+
+  <!-- 电机端子 -->
+  <rect x="364" y="1152" width="160" height="72" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="444" y="1170" class="blk" text-anchor="middle">左电机 4P · 5.08</text>
+  <text x="384" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">AO1</text><text x="424" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">AO2</text>
+  <text x="464" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">BO1</text><text x="504" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">BO2</text>
+  <g fill="#0f172a" stroke="#cbd5e1"><circle cx="384" cy="1208" r="9"/><circle cx="424" cy="1208" r="9"/><circle cx="464" cy="1208" r="9"/><circle cx="504" cy="1208" r="9"/></g>
+  <text x="444" y="1236" font-size="8" fill="#cbd5e1" text-anchor="middle">AO→左前　BO→左后（不并接）</text>
+  <rect x="586" y="1152" width="160" height="72" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="666" y="1170" class="blk" text-anchor="middle">右电机 4P · 5.08</text>
+  <text x="606" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">AO1</text><text x="646" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">AO2</text>
+  <text x="686" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">BO1</text><text x="726" y="1190" font-size="8" fill="#e2e8f0" text-anchor="middle">BO2</text>
+  <g fill="#0f172a" stroke="#cbd5e1"><circle cx="606" cy="1208" r="9"/><circle cx="646" cy="1208" r="9"/><circle cx="686" cy="1208" r="9"/><circle cx="726" cy="1208" r="9"/></g>
+  <text x="666" y="1236" font-size="8" fill="#cbd5e1" text-anchor="middle">AO→右前　BO→右后（不并接）</text>
+
+  <!-- 电源入口 -->
+  <rect x="326" y="1276" width="64" height="48" rx="3" fill="#1e293b" stroke="#fbbf24" stroke-width="1.2"/>
+  <text x="358" y="1296" font-size="8" fill="#fde68a" text-anchor="middle">QM</text>
+  <text x="358" y="1312" font-size="6.5" fill="#fde68a" text-anchor="middle">防反接</text>
+  <rect x="402" y="1276" width="96" height="64" rx="3" fill="#b45309" stroke="#fbbf24" stroke-width="1.2"/>
+  <text x="450" y="1314" font-size="8" fill="#fff7ed" text-anchor="middle">5A 保险</text>
+  <rect x="514" y="1268" width="104" height="80" rx="3" fill="#1e293b" stroke="#f87171" stroke-width="1.2"/>
+  <text x="566" y="1304" font-size="8" fill="#fecaca" text-anchor="middle">SW</text>
+  <text x="566" y="1320" font-size="7" fill="#fecaca" text-anchor="middle">10A 自锁</text>
+  <rect x="630" y="1252" width="144" height="128" rx="4" fill="#7f1d1d" stroke="#f87171" stroke-width="1.3"/>
+  <text x="702" y="1296" class="blk" text-anchor="middle">XT60</text>
+  <text x="702" y="1316" class="blks" text-anchor="middle">电池 6 ~ 8.4 V</text>
+  <text x="702" y="1334" class="blks" text-anchor="middle">线朝板外</text>
+  <g stroke="#f87171" stroke-width="2" fill="none">
+    <line x1="626" y1="1318" x2="620" y2="1318"/><line x1="510" y1="1318" x2="502" y2="1318"/><line x1="398" y1="1318" x2="392" y2="1318"/>
+  </g>
+  <g fill="#f87171">
+    <polygon points="620,1314 628,1318 620,1322"/><polygon points="502,1314 510,1318 502,1322"/><polygon points="392,1314 400,1318 392,1322"/>
+  </g>
+
+  <!-- VM 主干 -->
+  <polyline points="334,1276 334,1138 790,1138" fill="none" stroke="#f87171" stroke-width="5" stroke-linejoin="round" opacity="0.85"/>
+  <polyline points="334,1138 334,600 358,600" fill="none" stroke="#f87171" stroke-width="6" stroke-linejoin="round" opacity="0.85"/>
+  <text x="342" y="1248" font-size="8" fill="#fca5a5">VM 主干 ≥ 2 mm（4 A 峰值）</text>
+  <text x="342" y="1224" font-size="7.5" fill="#fca5a5">两路：进降压 VIN、沿 y≈127 横轨进两片驱动</text>
+
+  <!-- 右侧说明栏 -->
+  <rect x="870" y="60" width="600" height="1340" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <text x="888" y="86" class="sec">一、实测尺寸清单</text>
+  <text x="888" y="106" class="note">DC 降压：59.3 × 45.0（图上标注），四角 M3；孔距/孔径/板厚/总高/端子间距 待实测。</text>
+  <text x="888" y="124" class="note">　VIN 2P 在左侧；3.3V / 5V / 12V / 可调 四组端子在底边。</text>
+  <text x="888" y="142" class="note">TB6612 ×2：本体 21.46 × 18.0（实测，只作高度/丝印）；两侧各 2×8P / 2.54。</text>
+  <text x="888" y="160" class="note">功放+麦（NS4168）：16.7 × 18.2（实测），左 1×7P / 2.54，右 SPK 2P 白座；针边距待实测。</text>
+  <text x="888" y="178" class="warn">主控：截图模糊，仅「100mil=2.54」可辨；长宽/排距/孔位/突出段 待实测（28×65+15 仅占位）。</text>
+
+  <line x1="888" y1="190" x2="1452" y2="190" stroke="#e2e8f0"/>
+  <text x="888" y="210" class="sec">二、板框与安装孔</text>
+  <text x="888" y="230" class="note">外形 96 × 160（宽 &lt; 100 mm），R3 圆角，2 层 / 1.6 mm / 1 oz。</text>
+  <text x="888" y="248" class="note">4 × M3（Ø3.2）内缩 4 mm：(4,4)(92,4)(4,156)(92,156)。</text>
+
+  <line x1="888" y1="260" x2="1452" y2="260" stroke="#e2e8f0"/>
+  <text x="888" y="280" class="sec">三、尺寸核对（放得下，竖向几乎用满）</text>
+  <text x="888" y="300" class="note">可用 92 × 156 = 14352 mm²；降压 2668（19%）、主控占位 2720、驱动 2×(22.3×21.2)≈945。</text>
+  <text x="888" y="318" class="note">功放 18.2×16.7=304、端子与接插件 ≈1500；合计 ≈ 8.1 k（56%），布线余量还剩 ~28%。</text>
+  <text x="888" y="336" class="note">右列竖向：接口 30 + 降压 59.3 + 母线 9 + 驱动 21.2 + 端子 9 + 电源 16 + 间隙 9 ≈ 154</text>
+  <text x="888" y="354" class="note">横向（按焊盘）：驱动 22.3 + 净距 9 + 22.3 = 53.6 &lt; 92 ✓ 余 38；功放距主控 7、距分压 11.7。</text>
+  <text x="888" y="372" class="warn">结论：面积够，但竖向 ≈154 mm 已用满，只剩 5 mm 上下容差，任一模块超差都要重排。</text>
+  <text x="888" y="390" class="warn">面积仍是 200×150 的 48.8%（少一半），不是「两成多」。</text>
+
+  <line x1="888" y1="402" x2="1452" y2="402" stroke="#e2e8f0"/>
+  <text x="888" y="422" class="sec">四、这一版改了哪些位置</text>
+  <text x="888" y="442" class="note">① 降压 47×30 → 59.3×45（+12.3 宽 / +15 高），移到右列 y 30~89。</text>
+  <text x="888" y="460" class="note">② 母线由右侧竖向改回横置三条（y 91~100）：加宽后的驱动要占满右边缘。</text>
+  <text x="888" y="478" class="note">③ 驱动改按 8×2 = 16 焊盘重排：排距 15.24（0.6″），两片本体净距 9 mm，占位 22.3×21.2。</text>
+  <text x="888" y="496" class="note">④ 驱动下移到 y 102~126；电机端子 y 129~138；电源入口 y 141~157。</text>
+  <text x="888" y="514" class="note">⑤ 功放改按实测 16.7×18.2（原 26×18）：缩到 18.2×16.7，分压距降压仍 11 mm。</text>
+  <text x="888" y="532" class="note">⑥ 副板 4P、红外 4P、测试点留在左侧下部，避开驱动占位。</text>
+
+  <line x1="888" y1="544" x2="1452" y2="544" stroke="#e2e8f0"/>
+  <text x="888" y="564" class="sec">五、电源与地</text>
+  <text x="888" y="584" class="note">入口：XT60 → 10A 自锁 → 5A 保险 → AO4407A 防反接 → VM。</text>
+  <text x="888" y="602" class="note">VM ≥2 mm 沿 x≈34 上行：一路进降压 VIN，一路沿 y≈127 横轨进两片驱动。</text>
+  <text x="888" y="620" class="note">5V 由降压底边输出接横母线；3V3/GND 自主板经竖向过孔上母线。</text>
+  <text x="888" y="638" class="note">电机线 ≥2 mm；功率地与信号地单点汇合；ADC 不跨功率地、不穿电感投影。</text>
+
+  <line x1="888" y1="650" x2="1452" y2="650" stroke="#e2e8f0"/>
+  <text x="888" y="670" class="sec">六、连接器与端子</text>
+  <text x="888" y="690" class="note">上边：屏 8P（17.8）/ 舵机 3P / 超声 4P，线朝板外。</text>
+  <text x="888" y="708" class="note">左边：副板 4P（5V/GND/UART）、红外 4P（AO 空）。</text>
+  <text x="888" y="726" class="note">下边：左/右电机 4P ×2（5.08）、XT60；AO→前轮、BO→后轮，不并接。</text>
+
+  <line x1="888" y1="738" x2="1452" y2="738" stroke="#e2e8f0"/>
+  <text x="888" y="758" class="sec">七、还要你实测的尺寸</text>
+  <text x="888" y="778" class="note">1. 降压：孔心距/孔径、板厚、总高（含端子与背面元件）。</text>
+  <text x="888" y="796" class="note">2. 主控：长宽、排针 22.86 排距（卡尺复核）、针到板边、孔位孔径、突出段长宽、总高。</text>
+  <text x="888" y="814" class="note">3. TB6612：高度（含排针/散热片）、8 脚 15.24 排距（卡尺复核）与针到板边距离。</text>
+  <text x="888" y="832" class="note">4. 车体孔位、电池仓与 XT60 出线方向、轮距与电机线长、屏/超声线长。</text>
+
+  <line x1="888" y1="844" x2="1452" y2="844" stroke="#e2e8f0"/>
+  <text x="888" y="864" class="sec">八、风险与规避</text>
+  <text x="888" y="884" class="note">· 竖向 ≈154 mm 已用满：任一模块实测放大都会顶出板边，需先实测再定稿。</text>
+  <text x="888" y="902" class="note">· 两片驱动本体净距 9 mm（焊盘外沿 ≈8.7 mm），4 根电机线 + 散热够；再压不低于 6 mm。</text>
+  <text x="888" y="920" class="note">· 降压含端子可能 &gt;59.3×45：右列需再让 3~5 mm，或把测试点移出板外。</text>
+  <text x="888" y="938" class="note">· 分压距降压 11 mm：实测温升明显就把分压挪到左上角或改成板外模块。</text>
+  <text x="888" y="970" class="warn">布局草图（1:1，8 px/mm），不含 Gerber；待实测项补齐后再打板。</text>
+  <text x="888" y="988" class="warn">孔位、电池仓、轮距未实测前，所有坐标可整体平移 ±10 mm。</text>
+
+  <line x1="888" y1="1006" x2="1452" y2="1006" stroke="#e2e8f0"/>
+  <text x="888" y="1026" class="sec">九、焊盘占用与间距清单（针数 × 2.54）</text>
+  <text x="888" y="1040" font-size="8" fill="#64748b">有排针按针数算、两侧各留 1 mm；无排针按实测外形 + 孔距。本体只作高度与丝印。</text>
+  <line x1="888" y1="1048" x2="1452" y2="1048" stroke="#94a3b8"/>
+  <text x="890" y="1062" font-size="8.2" font-weight="bold" fill="#334155">模块</text>
+  <text x="1012" y="1062" font-size="8.2" font-weight="bold" fill="#334155">本体</text>
+  <text x="1130" y="1062" font-size="8.2" font-weight="bold" fill="#334155">针数 × 2.54</text>
+  <text x="1258" y="1062" font-size="8.2" font-weight="bold" fill="#334155">焊盘占位</text>
+  <text x="1372" y="1062" font-size="8.2" font-weight="bold" fill="#334155">净距 / 备注</text>
+  <line x1="888" y1="1068" x2="1452" y2="1068" stroke="#94a3b8"/>
+  <text x="890" y="1084" font-size="8.2" fill="#0f172a">主控 ESP32-S3</text>
+  <text x="1012" y="1084" font-size="8.2" fill="#b91c1c">28 × 65 待测</text>
+  <text x="1130" y="1084" font-size="8.2" fill="#0f172a">2×22P → 56×23</text>
+  <text x="1258" y="1084" font-size="8.2" font-weight="bold" fill="#0f172a">32.0 × 65.0</text>
+  <text x="1372" y="1084" font-size="8.2" fill="#0f172a">排距 22.86</text>
+  <line x1="888" y1="1092" x2="1452" y2="1092" stroke="#e2e8f0"/>
+  <text x="890" y="1108" font-size="8.2" fill="#0f172a">TB6612 #1</text>
+  <text x="1012" y="1108" font-size="8.2" fill="#0f172a">21.46 × 18.0</text>
+  <text x="1130" y="1108" font-size="8.2" fill="#0f172a">2×8P → 20.32×15.24</text>
+  <text x="1258" y="1108" font-size="8.2" font-weight="bold" fill="#0f172a">22.3 × 21.2</text>
+  <text x="1372" y="1108" font-size="8.2" fill="#0f172a">排距 15.24</text>
+  <line x1="888" y1="1116" x2="1452" y2="1116" stroke="#e2e8f0"/>
+  <text x="890" y="1132" font-size="8.2" fill="#0f172a">TB6612 #2</text>
+  <text x="1012" y="1132" font-size="8.2" fill="#0f172a">21.46 × 18.0</text>
+  <text x="1130" y="1132" font-size="8.2" fill="#0f172a">2×8P → 20.32×15.24</text>
+  <text x="1258" y="1132" font-size="8.2" font-weight="bold" fill="#0f172a">22.3 × 21.2</text>
+  <text x="1372" y="1132" font-size="8.2" fill="#0f172a">与 #1 净距 9</text>
+  <line x1="888" y1="1140" x2="1452" y2="1140" stroke="#e2e8f0"/>
+  <text x="890" y="1156" font-size="8.2" fill="#0f172a">功放+麦 NS4168</text>
+  <text x="1012" y="1156" font-size="8.2" fill="#0f172a">16.7 × 18.2</text>
+  <text x="1130" y="1156" font-size="8.2" fill="#0f172a">1×7P → 17.78</text>
+  <text x="1258" y="1156" font-size="8.2" font-weight="bold" fill="#0f172a">18.7 × 19.8</text>
+  <text x="1372" y="1156" font-size="8.2" fill="#0f172a">距主控 7</text>
+  <line x1="888" y1="1164" x2="1452" y2="1164" stroke="#e2e8f0"/>
+  <text x="890" y="1180" font-size="8.2" fill="#0f172a">DC 降压</text>
+  <text x="1012" y="1180" font-size="8.2" fill="#0f172a">59.3 × 45.0</text>
+  <text x="1130" y="1180" font-size="8.2" fill="#0f172a">无 · 4×M3</text>
+  <text x="1258" y="1180" font-size="8.2" font-weight="bold" fill="#0f172a">59.3 × 45.0</text>
+  <text x="1372" y="1180" font-size="8.2" fill="#0f172a">距分压 11</text>
+  <line x1="888" y1="1188" x2="1452" y2="1188" stroke="#e2e8f0"/>
+  <text x="890" y="1204" font-size="8.2" fill="#0f172a">分压 5:1</text>
+  <text x="1012" y="1204" font-size="8.2" fill="#0f172a">14 × 9 估</text>
+  <text x="1130" y="1204" font-size="8.2" fill="#0f172a">无 · 直焊</text>
+  <text x="1258" y="1204" font-size="8.2" font-weight="bold" fill="#0f172a">14.0 × 9.0</text>
+  <text x="1372" y="1204" font-size="8.2" fill="#b91c1c">待放宽</text>
+  <line x1="888" y1="1212" x2="1452" y2="1212" stroke="#e2e8f0"/>
+  <text x="890" y="1228" font-size="8.2" fill="#0f172a">电机端子 ×2</text>
+  <text x="1012" y="1228" font-size="8.2" fill="#0f172a">—</text>
+  <text x="1130" y="1228" font-size="8.2" fill="#0f172a">4P / 5.08</text>
+  <text x="1258" y="1228" font-size="8.2" font-weight="bold" fill="#0f172a">15.24 × 9.0</text>
+  <text x="1372" y="1228" font-size="8.2" fill="#0f172a">距驱动 5</text>
+  <line x1="888" y1="1236" x2="1452" y2="1236" stroke="#94a3b8"/>
+  <text x="888" y="1258" class="warn">排距 22.86 / 15.24 必须卡尺复核：排母焊盘画错，模块就插不进。</text>
+  <text x="888" y="1276" class="warn">合计占位 ≈ 8.1 k / 14352 mm²（56%），余量走线与散热，不含丝印与定位孔。</text>
+<rect x="20" y="1382" width="1460" height="52" rx="5" fill="#b00020" stroke="#7f1d1d" stroke-width="1.5"/>
+<text x="750" y="1405" font-size="16" text-anchor="middle" fill="#ffffff" font-weight="bold">⚠ 本图已过期（v3）：旧布局与旧接线口径，请勿按此施工</text>
+<text x="750" y="1425" font-size="10.5" text-anchor="middle" fill="#ffe4e6">新接线图：pcb/接线图-v2-2026-11-21.svg ｜ 电源：pcb/电源树-v1.svg ｜ 布局：pcb/底板布局图-v4-96x160.svg</text>
+</svg>

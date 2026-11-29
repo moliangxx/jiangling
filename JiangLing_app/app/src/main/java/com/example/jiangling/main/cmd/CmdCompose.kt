@@ -47,7 +47,7 @@ import com.example.jiangling.util.U
  * ======================================================================
  *
  *  【这个页面显示什么】
- *  一条命令 = 一次 CMD + 一次 ACK，是 App 本地建的记录（不是小车推的日志）。
+ *  一条命令 = 一次 CMD + 一条 0x8E/0x8F 回执，是 App 本地建的记录（不是小车推的日志）。
  *  每条记录有：命令内容、发送时间、回复内容、回复时间、是否重发过。
  *
  *  【页面结构（和日志页保持一致的操作习惯）】
@@ -63,7 +63,7 @@ import com.example.jiangling.util.U
  *     点一下切换排序，列表按"发送时间"重新排。降序 = 新的在最上面。
  *
  *  ② 全部 / 有回复 / 没有
- *     按"是否有 ACK 回复"筛选。三个按钮互斥，选中那个变主色。
+ *     按"是否有回执"筛选。三个按钮互斥，选中那个变主色。
  *     注意：这个筛选只影响【显示】，不影响③④的删除范围。
  *
  *  ③ 时间：xxx ▾
@@ -305,9 +305,19 @@ private fun CommandItem(command: Command) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(2.dp))
-            // 第三行：二进制码（TYPE + PAYLOAD 的十六进制，V1.10 没有 LEN）
+            // 第三行：TYPE 码 + LEN + 16 进制载荷。
+            // code 的存储格式是 [TYPE][LEN][PAYLOAD...]（U.hex：空格分隔，如 "EB 02 40 9E"），
+            // 这里拆开显示，保证「TYPE 码和载荷」都看得见，而不是只有一个中文名。
+            val codeParts = command.code.trim().split(' ')
+            val typeHex = codeParts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: "-"
+            val lenHex = codeParts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "-"
+            val payloadHex = if (codeParts.size > 2) {
+                codeParts.drop(2).joinToString(" ")
+            } else {
+                "—"
+            }
             Text(
-                text = "码 ${command.code.ifBlank { "-" }}",
+                text = "TYPE 0x$typeHex · LEN $lenHex · 载荷 $payloadHex",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -317,9 +327,9 @@ private fun CommandItem(command: Command) {
                     Text(
                         text = "回复｜${command.reply}",
                         style = MaterialTheme.typography.labelSmall,
-                        // 按语义上色：0/3 绿、1/2 中性、4/5/6/超时红，
-                        // 不能把「无法识别」「错误异常」也画成成功色
-                        color = when (M.ackLevelOfText(command.reply)) {
+                        // 按语义上色：已收到 / 完成绿，拒收 / 拒绝 / 超时 / 失败红，
+                        // 不能把失败也画成成功色
+                        color = when (M.replyLevel(command.reply)) {
                             0 -> Color(0xFF2E7D32)
                             1 -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> Color(0xFFC62828)

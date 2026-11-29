@@ -1,0 +1,389 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1560" font-family="Noto Sans SC, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1560" fill="url(#bgGrad)"/>
+  <text x="30" y="46" font-size="24" font-weight="700" fill="#0f172a">江灵 · 引脚分配（方案 A · 已落地）：主板左右两侧连续出线</text>
+  <text x="30" y="72" font-size="12.5" fill="#475569">按主板左右两侧排布：屏幕、两个电机驱动、音频各自占一段连续排针。位次 L1~L22 / R1~R22 以《主控-ESP32-S3-排针.svg》为准（正对板面、两个 Type-C 朝下，自上而下）。</text>
+  <text x="30" y="94" font-size="12" fill="#334155">灰色 = 电源/复位；更浅的灰 = 硬禁用（Flash 26~32 / Octal PSRAM 33~37 / strapping 0·3·45·46 / UART0 43·44 已用）；下一段表格给出每个模块为什么放在这一侧，以及「屏幕放右侧」的冲突与备选。</text>
+  <text x="50" y="130" font-size="14" font-weight="700" fill="#0f172a">左排针（22 脚）</text>
+  <text x="230" y="130" font-size="11" fill="#64748b">上→下 L1~L22；本轮承担：左电机 + 音频 + 电压检测 + 屏幕</text>
+  <text x="850" y="130" font-size="14" font-weight="700" fill="#0f172a">右排针（22 脚）</text>
+  <text x="1030" y="130" font-size="11" fill="#64748b">上→下 R1~R22；本轮承担：右电机 + 超声 + 测速 + 舵机 + UART</text>
+  <rect x="44" y="152" width="712" height="24" rx="5" fill="#334155"/>
+  <g font-size="9" font-weight="700" fill="#ffffff">
+    <text x="64" y="168" text-anchor="middle">位次</text>
+    <text x="123" y="168" text-anchor="middle">GPIO</text>
+    <text x="174" y="168">模块</text>
+    <text x="318" y="168">信号</text>
+    <text x="442" y="168">说明</text>
+  </g>
+  <rect x="844" y="152" width="712" height="24" rx="5" fill="#334155"/>
+  <g font-size="9" font-weight="700" fill="#ffffff">
+    <text x="864" y="168" text-anchor="middle">位次</text>
+    <text x="923" y="168" text-anchor="middle">GPIO</text>
+    <text x="974" y="168">模块</text>
+    <text x="1118" y="168">信号</text>
+    <text x="1242" y="168">说明</text>
+  </g>
+  <rect x="44" y="190" width="712" height="90" rx="6" fill="#94a3b8" fill-opacity="0.10" stroke="#94a3b8" stroke-opacity="0.45"/>
+  <rect x="44" y="280" width="712" height="120" rx="6" fill="#f59e0b" fill-opacity="0.10" stroke="#f59e0b" stroke-opacity="0.45"/>
+  <rect x="44" y="400" width="712" height="120" rx="6" fill="#10b981" fill-opacity="0.10" stroke="#10b981" stroke-opacity="0.45"/>
+  <rect x="44" y="520" width="712" height="30" rx="6" fill="#ef4444" fill-opacity="0.10" stroke="#ef4444" stroke-opacity="0.45"/>
+  <rect x="44" y="550" width="712" height="60" rx="6" fill="#cbd5e1" fill-opacity="0.10" stroke="#cbd5e1" stroke-opacity="0.45"/>
+  <rect x="44" y="610" width="712" height="180" rx="6" fill="#6366f1" fill-opacity="0.10" stroke="#6366f1" stroke-opacity="0.45"/>
+  <rect x="44" y="790" width="712" height="60" rx="6" fill="#94a3b8" fill-opacity="0.10" stroke="#94a3b8" stroke-opacity="0.45"/>
+  <text x="64" y="209" font-size="9.5" fill="#64748b" text-anchor="middle">L1</text>
+  <rect x="82" y="196" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="123" y="209" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">3V3</text>
+  <text x="174" y="209" font-size="10" fill="#0f172a">电源</text>
+  <text x="318" y="209" font-size="10" fill="#334155">—</text>
+  <text x="442" y="209" font-size="9" fill="#64748b">板载 3V3 输出</text>
+  <text x="64" y="239" font-size="9.5" fill="#64748b" text-anchor="middle">L2</text>
+  <rect x="82" y="226" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="123" y="239" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">3V3</text>
+  <text x="174" y="239" font-size="10" fill="#0f172a">电源</text>
+  <text x="318" y="239" font-size="10" fill="#334155">—</text>
+  <text x="442" y="239" font-size="9" fill="#64748b">与 L1 同一路</text>
+  <text x="64" y="269" font-size="9.5" fill="#64748b" text-anchor="middle">L3</text>
+  <rect x="82" y="256" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="123" y="269" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">RST</text>
+  <text x="174" y="269" font-size="10" fill="#0f172a">复位</text>
+  <text x="318" y="269" font-size="10" fill="#334155">—</text>
+  <text x="442" y="269" font-size="9" fill="#64748b">EN，低有效</text>
+  <text x="64" y="299" font-size="9.5" fill="#64748b" text-anchor="middle">L4</text>
+  <rect x="82" y="286" width="82" height="18" rx="4" fill="#f59e0b"/>
+  <text x="123" y="299" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO4</text>
+  <text x="174" y="299" font-size="10" fill="#0f172a">左电机 TB6612#1</text>
+  <text x="318" y="299" font-size="10" fill="#334155">PWMA</text>
+  <text x="442" y="299" font-size="9" fill="#64748b">LEDC 任意 IO</text>
+  <text x="64" y="329" font-size="9.5" fill="#64748b" text-anchor="middle">L5</text>
+  <rect x="82" y="316" width="82" height="18" rx="4" fill="#f59e0b"/>
+  <text x="123" y="329" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO5</text>
+  <text x="174" y="329" font-size="10" fill="#0f172a">左电机 TB6612#1</text>
+  <text x="318" y="329" font-size="10" fill="#334155">AIN1</text>
+  <text x="442" y="329" font-size="9" fill="#64748b">方向位 1</text>
+  <text x="64" y="359" font-size="9.5" fill="#64748b" text-anchor="middle">L6</text>
+  <rect x="82" y="346" width="82" height="18" rx="4" fill="#f59e0b"/>
+  <text x="123" y="359" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO6</text>
+  <text x="174" y="359" font-size="10" fill="#0f172a">左电机 TB6612#1</text>
+  <text x="318" y="359" font-size="10" fill="#334155">AIN2</text>
+  <text x="442" y="359" font-size="9" fill="#64748b">方向位 2</text>
+  <text x="64" y="389" font-size="9.5" fill="#64748b" text-anchor="middle">L7</text>
+  <rect x="82" y="376" width="82" height="18" rx="4" fill="#f59e0b"/>
+  <text x="123" y="389" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO7</text>
+  <text x="174" y="389" font-size="10" fill="#0f172a">左电机 TB6612#1</text>
+  <text x="318" y="389" font-size="10" fill="#334155">STBY</text>
+  <text x="442" y="389" font-size="9" fill="#64748b">高 = 使能</text>
+  <text x="64" y="419" font-size="9.5" fill="#64748b" text-anchor="middle">L8</text>
+  <rect x="82" y="406" width="82" height="18" rx="4" fill="#10b981"/>
+  <text x="123" y="419" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO15</text>
+  <text x="174" y="419" font-size="10" fill="#0f172a">音频模块（麦+功放）</text>
+  <text x="318" y="419" font-size="10" fill="#334155">BCLK</text>
+  <text x="442" y="419" font-size="9" fill="#64748b">共用位时钟</text>
+  <text x="64" y="449" font-size="9.5" fill="#64748b" text-anchor="middle">L9</text>
+  <rect x="82" y="436" width="82" height="18" rx="4" fill="#10b981"/>
+  <text x="123" y="449" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO16</text>
+  <text x="174" y="449" font-size="10" fill="#0f172a">音频模块（麦+功放）</text>
+  <text x="318" y="449" font-size="10" fill="#334155">LRCLK</text>
+  <text x="442" y="449" font-size="9" fill="#64748b">共用字时钟</text>
+  <text x="64" y="479" font-size="9.5" fill="#64748b" text-anchor="middle">L10</text>
+  <rect x="82" y="466" width="82" height="18" rx="4" fill="#10b981"/>
+  <text x="123" y="479" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO17</text>
+  <text x="174" y="479" font-size="10" fill="#0f172a">音频模块（麦+功放）</text>
+  <text x="318" y="479" font-size="10" fill="#334155">SDA→功放</text>
+  <text x="442" y="479" font-size="9" fill="#64748b">ESP TX</text>
+  <text x="64" y="509" font-size="9.5" fill="#64748b" text-anchor="middle">L11</text>
+  <rect x="82" y="496" width="82" height="18" rx="4" fill="#10b981"/>
+  <text x="123" y="509" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO18</text>
+  <text x="174" y="509" font-size="10" fill="#0f172a">音频模块（麦+功放）</text>
+  <text x="318" y="509" font-size="10" fill="#334155">DATA→麦</text>
+  <text x="442" y="509" font-size="9" fill="#64748b">ESP RX</text>
+  <text x="64" y="539" font-size="9.5" fill="#64748b" text-anchor="middle">L12</text>
+  <rect x="82" y="526" width="82" height="18" rx="4" fill="#ef4444"/>
+  <text x="123" y="539" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO8</text>
+  <text x="174" y="539" font-size="10" fill="#0f172a">电压检测</text>
+  <text x="318" y="539" font-size="10" fill="#334155">ADC 输入</text>
+  <text x="442" y="539" font-size="9" fill="#64748b">ADC1_CH7（WiFi 下唯一可用组）</text>
+  <text x="64" y="569" font-size="9.5" fill="#64748b" text-anchor="middle">L13</text>
+  <rect x="82" y="556" width="82" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="123" y="569" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">GPIO3</text>
+  <text x="174" y="569" font-size="10" fill="#0f172a">禁用</text>
+  <text x="318" y="569" font-size="10" fill="#334155">—</text>
+  <text x="442" y="569" font-size="9" fill="#64748b">strapping，上电电平敏感</text>
+  <text x="64" y="599" font-size="9.5" fill="#64748b" text-anchor="middle">L14</text>
+  <rect x="82" y="586" width="82" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="123" y="599" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">GPIO46</text>
+  <text x="174" y="599" font-size="10" fill="#0f172a">禁用</text>
+  <text x="318" y="599" font-size="10" fill="#334155">—</text>
+  <text x="442" y="599" font-size="9" fill="#64748b">strapping，上电电平敏感</text>
+  <text x="64" y="629" font-size="9.5" fill="#64748b" text-anchor="middle">L15</text>
+  <rect x="82" y="616" width="82" height="18" rx="4" fill="#6366f1"/>
+  <text x="123" y="629" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO9</text>
+  <text x="174" y="629" font-size="10" fill="#0f172a">屏幕 6 线</text>
+  <text x="318" y="629" font-size="10" fill="#334155">RESET</text>
+  <text x="442" y="629" font-size="9" fill="#64748b">屏 ⑤</text>
+  <text x="64" y="659" font-size="9.5" fill="#64748b" text-anchor="middle">L16</text>
+  <rect x="82" y="646" width="82" height="18" rx="4" fill="#6366f1"/>
+  <text x="123" y="659" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO10</text>
+  <text x="174" y="659" font-size="10" fill="#0f172a">屏幕 6 线</text>
+  <text x="318" y="659" font-size="10" fill="#334155">BLK</text>
+  <text x="442" y="659" font-size="9" fill="#64748b">屏 ⑧，可直连 3V3</text>
+  <text x="64" y="689" font-size="9.5" fill="#64748b" text-anchor="middle">L17</text>
+  <rect x="82" y="676" width="82" height="18" rx="4" fill="#6366f1"/>
+  <text x="123" y="689" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO11</text>
+  <text x="174" y="689" font-size="10" fill="#0f172a">屏幕 6 线</text>
+  <text x="318" y="689" font-size="10" fill="#334155">SDA(MOSI)</text>
+  <text x="442" y="689" font-size="9" fill="#64748b">FSPID 原生，40 MHz 走 IOMUX</text>
+  <text x="64" y="719" font-size="9.5" fill="#64748b" text-anchor="middle">L18</text>
+  <rect x="82" y="706" width="82" height="18" rx="4" fill="#6366f1"/>
+  <text x="123" y="719" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO12</text>
+  <text x="174" y="719" font-size="10" fill="#0f172a">屏幕 6 线</text>
+  <text x="318" y="719" font-size="10" fill="#334155">SCLK</text>
+  <text x="442" y="719" font-size="9" fill="#64748b">FSPICLK 原生，40 MHz 走 IOMUX</text>
+  <text x="64" y="749" font-size="9.5" fill="#64748b" text-anchor="middle">L19</text>
+  <rect x="82" y="736" width="82" height="18" rx="4" fill="#6366f1"/>
+  <text x="123" y="749" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO13</text>
+  <text x="174" y="749" font-size="10" fill="#0f172a">屏幕 6 线</text>
+  <text x="318" y="749" font-size="10" fill="#334155">DC</text>
+  <text x="442" y="749" font-size="9" fill="#64748b">普通 IO</text>
+  <text x="64" y="779" font-size="9.5" fill="#64748b" text-anchor="middle">L20</text>
+  <rect x="82" y="766" width="82" height="18" rx="4" fill="#6366f1"/>
+  <text x="123" y="779" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO14</text>
+  <text x="174" y="779" font-size="10" fill="#0f172a">屏幕 6 线</text>
+  <text x="318" y="779" font-size="10" fill="#334155">CS</text>
+  <text x="442" y="779" font-size="9" fill="#64748b">普通 IO</text>
+  <text x="64" y="809" font-size="9.5" fill="#64748b" text-anchor="middle">L21</text>
+  <rect x="82" y="796" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="123" y="809" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">5V</text>
+  <text x="174" y="809" font-size="10" fill="#0f172a">电源</text>
+  <text x="318" y="809" font-size="10" fill="#334155">—</text>
+  <text x="442" y="809" font-size="9" fill="#64748b">降压模块 OUT1 输入侧</text>
+  <text x="64" y="839" font-size="9.5" fill="#64748b" text-anchor="middle">L22</text>
+  <rect x="82" y="826" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="123" y="839" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GND</text>
+  <text x="174" y="839" font-size="10" fill="#0f172a">电源</text>
+  <text x="318" y="839" font-size="10" fill="#334155">—</text>
+  <text x="442" y="839" font-size="9" fill="#64748b">公共地</text>
+  <rect x="844" y="190" width="712" height="30" rx="6" fill="#94a3b8" fill-opacity="0.10" stroke="#94a3b8" stroke-opacity="0.45"/>
+  <rect x="844" y="220" width="712" height="60" rx="6" fill="#475569" fill-opacity="0.10" stroke="#475569" stroke-opacity="0.45"/>
+  <rect x="844" y="280" width="712" height="120" rx="6" fill="#d97706" fill-opacity="0.10" stroke="#d97706" stroke-opacity="0.45"/>
+  <rect x="844" y="400" width="712" height="60" rx="6" fill="#0ea5e9" fill-opacity="0.10" stroke="#0ea5e9" stroke-opacity="0.45"/>
+  <rect x="844" y="460" width="712" height="30" rx="6" fill="#14b8a6" fill-opacity="0.10" stroke="#14b8a6" stroke-opacity="0.45"/>
+  <rect x="844" y="490" width="712" height="90" rx="6" fill="#cbd5e1" fill-opacity="0.10" stroke="#cbd5e1" stroke-opacity="0.45"/>
+  <rect x="844" y="580" width="712" height="60" rx="6" fill="#cbd5e1" fill-opacity="0.10" stroke="#cbd5e1" stroke-opacity="0.45"/>
+  <rect x="844" y="640" width="712" height="60" rx="6" fill="#8b5cf6" fill-opacity="0.10" stroke="#8b5cf6" stroke-opacity="0.45"/>
+  <rect x="844" y="700" width="712" height="30" rx="6" fill="#22c55e" fill-opacity="0.10" stroke="#22c55e" stroke-opacity="0.45"/>
+  <rect x="844" y="730" width="712" height="60" rx="6" fill="#475569" fill-opacity="0.10" stroke="#475569" stroke-opacity="0.45"/>
+  <rect x="844" y="790" width="712" height="60" rx="6" fill="#94a3b8" fill-opacity="0.10" stroke="#94a3b8" stroke-opacity="0.45"/>
+  <text x="864" y="209" font-size="9.5" fill="#64748b" text-anchor="middle">R1</text>
+  <rect x="882" y="196" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="923" y="209" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GND</text>
+  <text x="974" y="209" font-size="10" fill="#0f172a">电源</text>
+  <text x="1118" y="209" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="209" font-size="9" fill="#64748b">公共地</text>
+  <text x="864" y="239" font-size="9.5" fill="#64748b" text-anchor="middle">R2</text>
+  <rect x="882" y="226" width="82" height="18" rx="4" fill="#475569"/>
+  <text x="923" y="239" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO43</text>
+  <text x="974" y="239" font-size="10" fill="#0f172a">UART0 日志/烧录</text>
+  <text x="1118" y="239" font-size="10" fill="#334155">TX</text>
+  <text x="1242" y="239" font-size="9" fill="#64748b">板载 CH340，固定</text>
+  <text x="864" y="269" font-size="9.5" fill="#64748b" text-anchor="middle">R3</text>
+  <rect x="882" y="256" width="82" height="18" rx="4" fill="#475569"/>
+  <text x="923" y="269" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO44</text>
+  <text x="974" y="269" font-size="10" fill="#0f172a">UART0 日志/烧录</text>
+  <text x="1118" y="269" font-size="10" fill="#334155">RX</text>
+  <text x="1242" y="269" font-size="9" fill="#64748b">板载 CH340，固定</text>
+  <text x="864" y="299" font-size="9.5" fill="#64748b" text-anchor="middle">R4</text>
+  <rect x="882" y="286" width="82" height="18" rx="4" fill="#d97706"/>
+  <text x="923" y="299" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO1</text>
+  <text x="974" y="299" font-size="10" fill="#0f172a">右电机 TB6612#2</text>
+  <text x="1118" y="299" font-size="10" fill="#334155">PWMA</text>
+  <text x="1242" y="299" font-size="9" fill="#64748b">LEDC 任意 IO</text>
+  <text x="864" y="329" font-size="9.5" fill="#64748b" text-anchor="middle">R5</text>
+  <rect x="882" y="316" width="82" height="18" rx="4" fill="#d97706"/>
+  <text x="923" y="329" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO2</text>
+  <text x="974" y="329" font-size="10" fill="#0f172a">右电机 TB6612#2</text>
+  <text x="1118" y="329" font-size="10" fill="#334155">AIN1</text>
+  <text x="1242" y="329" font-size="9" fill="#64748b">方向位 1</text>
+  <text x="864" y="359" font-size="9.5" fill="#64748b" text-anchor="middle">R6</text>
+  <rect x="882" y="346" width="82" height="18" rx="4" fill="#d97706"/>
+  <text x="923" y="359" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO42</text>
+  <text x="974" y="359" font-size="10" fill="#0f172a">右电机 TB6612#2</text>
+  <text x="1118" y="359" font-size="10" fill="#334155">AIN2</text>
+  <text x="1242" y="359" font-size="9" fill="#64748b">方向位 2</text>
+  <text x="864" y="389" font-size="9.5" fill="#64748b" text-anchor="middle">R7</text>
+  <rect x="882" y="376" width="82" height="18" rx="4" fill="#d97706"/>
+  <text x="923" y="389" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO41</text>
+  <text x="974" y="389" font-size="10" fill="#0f172a">右电机 TB6612#2</text>
+  <text x="1118" y="389" font-size="10" fill="#334155">STBY</text>
+  <text x="1242" y="389" font-size="9" fill="#64748b">高 = 使能</text>
+  <text x="864" y="419" font-size="9.5" fill="#64748b" text-anchor="middle">R8</text>
+  <rect x="882" y="406" width="82" height="18" rx="4" fill="#0ea5e9"/>
+  <text x="923" y="419" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO40</text>
+  <text x="974" y="419" font-size="10" fill="#0f172a">超声波 HC-SR04</text>
+  <text x="1118" y="419" font-size="10" fill="#334155">TRIG</text>
+  <text x="1242" y="419" font-size="9" fill="#64748b">普通输出</text>
+  <text x="864" y="449" font-size="9.5" fill="#64748b" text-anchor="middle">R9</text>
+  <rect x="882" y="436" width="82" height="18" rx="4" fill="#0ea5e9"/>
+  <text x="923" y="449" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO39</text>
+  <text x="974" y="449" font-size="10" fill="#0f172a">超声波 HC-SR04</text>
+  <text x="1118" y="449" font-size="10" fill="#334155">ECHO</text>
+  <text x="1242" y="449" font-size="9" fill="#64748b">普通输入 + 分压</text>
+  <text x="864" y="479" font-size="9.5" fill="#64748b" text-anchor="middle">R10</text>
+  <rect x="882" y="466" width="82" height="18" rx="4" fill="#14b8a6"/>
+  <text x="923" y="479" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO38</text>
+  <text x="974" y="479" font-size="10" fill="#0f172a">红外测速（左后轮）</text>
+  <text x="1118" y="479" font-size="10" fill="#334155">DO</text>
+  <text x="1242" y="479" font-size="9" fill="#64748b">PCNT 任意 IO</text>
+  <text x="864" y="509" font-size="9.5" fill="#64748b" text-anchor="middle">R11</text>
+  <rect x="882" y="496" width="82" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="923" y="509" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">GPIO37</text>
+  <text x="974" y="509" font-size="10" fill="#0f172a">禁用</text>
+  <text x="1118" y="509" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="509" font-size="9" fill="#64748b">Octal PSRAM 占用</text>
+  <text x="864" y="539" font-size="9.5" fill="#64748b" text-anchor="middle">R12</text>
+  <rect x="882" y="526" width="82" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="923" y="539" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">GPIO36</text>
+  <text x="974" y="539" font-size="10" fill="#0f172a">禁用</text>
+  <text x="1118" y="539" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="539" font-size="9" fill="#64748b">Octal PSRAM 占用</text>
+  <text x="864" y="569" font-size="9.5" fill="#64748b" text-anchor="middle">R13</text>
+  <rect x="882" y="556" width="82" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="923" y="569" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">GPIO35</text>
+  <text x="974" y="569" font-size="10" fill="#0f172a">禁用</text>
+  <text x="1118" y="569" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="569" font-size="9" fill="#64748b">Octal PSRAM 占用</text>
+  <text x="864" y="599" font-size="9.5" fill="#64748b" text-anchor="middle">R14</text>
+  <rect x="882" y="586" width="82" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="923" y="599" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">GPIO0</text>
+  <text x="974" y="599" font-size="10" fill="#0f172a">禁用</text>
+  <text x="1118" y="599" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="599" font-size="9" fill="#64748b">strapping + BOOT 键</text>
+  <text x="864" y="629" font-size="9.5" fill="#64748b" text-anchor="middle">R15</text>
+  <rect x="882" y="616" width="82" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="923" y="629" font-size="10" font-weight="700" fill="#475569" text-anchor="middle">GPIO45</text>
+  <text x="974" y="629" font-size="10" fill="#0f172a">禁用</text>
+  <text x="1118" y="629" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="629" font-size="9" fill="#64748b">strapping，上电电平敏感</text>
+  <text x="864" y="659" font-size="9.5" fill="#64748b" text-anchor="middle">R16</text>
+  <rect x="882" y="646" width="82" height="18" rx="4" fill="#8b5cf6"/>
+  <text x="923" y="659" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO48</text>
+  <text x="974" y="659" font-size="10" fill="#0f172a">舵机 A（水平）</text>
+  <text x="1118" y="659" font-size="10" fill="#334155">PWM</text>
+  <text x="1242" y="659" font-size="9" fill="#64748b">LEDC 50 Hz / 500~2500 µs</text>
+  <text x="864" y="689" font-size="9.5" fill="#64748b" text-anchor="middle">R17</text>
+  <rect x="882" y="676" width="82" height="18" rx="4" fill="#8b5cf6"/>
+  <text x="923" y="689" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO47</text>
+  <text x="974" y="689" font-size="10" fill="#0f172a">舵机 B（俯仰）</text>
+  <text x="1118" y="689" font-size="10" fill="#334155">PWM</text>
+  <text x="1242" y="689" font-size="9" fill="#64748b">同 A，可共用 5V 分线点</text>
+  <text x="864" y="719" font-size="9.5" fill="#64748b" text-anchor="middle">R18</text>
+  <rect x="882" y="706" width="82" height="18" rx="4" fill="#22c55e"/>
+  <text x="923" y="719" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO21</text>
+  <text x="974" y="719" font-size="10" fill="#0f172a">备用</text>
+  <text x="1118" y="719" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="719" font-size="9" fill="#64748b">本轮不占，留给结构改版后新增</text>
+  <text x="864" y="749" font-size="9.5" fill="#64748b" text-anchor="middle">R19</text>
+  <rect x="882" y="736" width="82" height="18" rx="4" fill="#475569"/>
+  <text x="923" y="749" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO20</text>
+  <text x="974" y="749" font-size="10" fill="#0f172a">板间 UART1</text>
+  <text x="1118" y="749" font-size="10" fill="#334155">RX</text>
+  <text x="1242" y="749" font-size="9" fill="#64748b">921600 8N1，固定</text>
+  <text x="864" y="779" font-size="9.5" fill="#64748b" text-anchor="middle">R20</text>
+  <rect x="882" y="766" width="82" height="18" rx="4" fill="#475569"/>
+  <text x="923" y="779" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GPIO19</text>
+  <text x="974" y="779" font-size="10" fill="#0f172a">板间 UART1</text>
+  <text x="1118" y="779" font-size="10" fill="#334155">TX</text>
+  <text x="1242" y="779" font-size="9" fill="#64748b">921600 8N1，固定</text>
+  <text x="864" y="809" font-size="9.5" fill="#64748b" text-anchor="middle">R21</text>
+  <rect x="882" y="796" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="923" y="809" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GND</text>
+  <text x="974" y="809" font-size="10" fill="#0f172a">电源</text>
+  <text x="1118" y="809" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="809" font-size="9" fill="#64748b">公共地</text>
+  <text x="864" y="839" font-size="9.5" fill="#64748b" text-anchor="middle">R22</text>
+  <rect x="882" y="826" width="82" height="18" rx="4" fill="#94a3b8"/>
+  <text x="923" y="839" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">GND</text>
+  <text x="974" y="839" font-size="10" fill="#0f172a">电源</text>
+  <text x="1118" y="839" font-size="10" fill="#334155">—</text>
+  <text x="1242" y="839" font-size="9" fill="#64748b">公共地</text>
+  <text x="30" y="880" font-size="15" font-weight="700" fill="#0f172a">引脚分配表（连续脚优先，一模块一段）</text>
+  <rect x="30" y="892" width="1540" height="26" rx="5" fill="#334155"/>
+  <g font-size="9.5" font-weight="700" fill="#ffffff">
+    <text x="42" y="909">模块</text>
+    <text x="288" y="909">侧 / 位次</text>
+    <text x="452" y="909">GPIO 映射</text>
+    <text x="760" y="909">为什么放这一侧 / 约束</text>
+  </g>
+  <rect x="30" y="918" width="1540" height="26" fill="#ffffff"/>
+  <rect x="30" y="921" width="5" height="20" rx="2" fill="#6366f1"/>
+  <text x="42" y="936" font-size="10.5" font-weight="700" fill="#0f172a">屏幕 6 线</text>
+  <text x="288" y="936" font-size="10" fill="#334155">左 L15~L20</text>
+  <text x="452" y="936" font-size="10" fill="#334155">GPIO9/10/11/12/13/14</text>
+  <text x="760" y="936" font-size="9.5" fill="#475569">连续 6 脚；SCLK/MOSI 保住 FSPI 原生 IO</text>
+  <rect x="30" y="944" width="1540" height="26" fill="#f6f8fb"/>
+  <rect x="30" y="947" width="5" height="20" rx="2" fill="#f59e0b"/>
+  <text x="42" y="962" font-size="10.5" font-weight="700" fill="#0f172a">左电机 TB6612#1</text>
+  <text x="288" y="962" font-size="10" fill="#334155">左 L4~L7</text>
+  <text x="452" y="962" font-size="10" fill="#334155">GPIO4/5/6/7</text>
+  <text x="760" y="962" font-size="9.5" fill="#475569">左列最上方连续 4 脚</text>
+  <rect x="30" y="970" width="1540" height="26" fill="#ffffff"/>
+  <rect x="30" y="973" width="5" height="20" rx="2" fill="#d97706"/>
+  <text x="42" y="988" font-size="10.5" font-weight="700" fill="#0f172a">右电机 TB6612#2</text>
+  <text x="288" y="988" font-size="10" fill="#334155">右 R4~R7</text>
+  <text x="452" y="988" font-size="10" fill="#334155">GPIO1/2/42/41</text>
+  <text x="760" y="988" font-size="9.5" fill="#475569">右列唯一可用的连续 4 脚</text>
+  <rect x="30" y="996" width="1540" height="26" fill="#f6f8fb"/>
+  <rect x="30" y="999" width="5" height="20" rx="2" fill="#10b981"/>
+  <text x="42" y="1014" font-size="10.5" font-weight="700" fill="#0f172a">音频模块（麦+功放）</text>
+  <text x="288" y="1014" font-size="10" fill="#334155">左 L8~L11</text>
+  <text x="452" y="1014" font-size="10" fill="#334155">GPIO15/16/17/18</text>
+  <text x="760" y="1014" font-size="9.5" fill="#475569">I2S 四线连续，同一侧出线</text>
+  <rect x="30" y="1022" width="1540" height="26" fill="#ffffff"/>
+  <rect x="30" y="1025" width="5" height="20" rx="2" fill="#ef4444"/>
+  <text x="42" y="1040" font-size="10.5" font-weight="700" fill="#0f172a">电压检测</text>
+  <text x="288" y="1040" font-size="10" fill="#334155">左 L12</text>
+  <text x="452" y="1040" font-size="10" fill="#334155">GPIO8</text>
+  <text x="760" y="1040" font-size="9.5" fill="#475569">必须在 ADC1（GPIO1~10），8 = ADC1_CH7</text>
+  <rect x="30" y="1048" width="1540" height="26" fill="#f6f8fb"/>
+  <rect x="30" y="1051" width="5" height="20" rx="2" fill="#8b5cf6"/>
+  <text x="42" y="1066" font-size="10.5" font-weight="700" fill="#0f172a">舵机 A/B</text>
+  <text x="288" y="1066" font-size="10" fill="#334155">右 R16~R17</text>
+  <text x="452" y="1066" font-size="10" fill="#334155">GPIO48 / GPIO47</text>
+  <text x="760" y="1066" font-size="9.5" fill="#475569">对位置无要求，放右列剩余段</text>
+  <rect x="30" y="1074" width="1540" height="26" fill="#ffffff"/>
+  <rect x="30" y="1077" width="5" height="20" rx="2" fill="#0ea5e9"/>
+  <text x="42" y="1092" font-size="10.5" font-weight="700" fill="#0f172a">超声波</text>
+  <text x="288" y="1092" font-size="10" fill="#334155">右 R8~R9</text>
+  <text x="452" y="1092" font-size="10" fill="#334155">GPIO40 / GPIO39</text>
+  <text x="760" y="1092" font-size="9.5" fill="#475569">对位置无要求，靠右出线</text>
+  <rect x="30" y="1100" width="1540" height="26" fill="#f6f8fb"/>
+  <rect x="30" y="1103" width="5" height="20" rx="2" fill="#14b8a6"/>
+  <text x="42" y="1118" font-size="10.5" font-weight="700" fill="#0f172a">红外测速</text>
+  <text x="288" y="1118" font-size="10" fill="#334155">右 R10</text>
+  <text x="452" y="1118" font-size="10" fill="#334155">GPIO38</text>
+  <text x="760" y="1118" font-size="9.5" fill="#475569">PCNT 任意 IO，原 15 让给音频</text>
+  <rect x="30" y="1126" width="1540" height="26" fill="#ffffff"/>
+  <rect x="30" y="1129" width="5" height="20" rx="2" fill="#475569"/>
+  <text x="42" y="1144" font-size="10.5" font-weight="700" fill="#0f172a">板间 UART1 / UART0</text>
+  <text x="288" y="1144" font-size="10" fill="#334155">右 R19~R20 / R2~R3</text>
+  <text x="452" y="1144" font-size="10" fill="#334155">20/19 与 43/44</text>
+  <text x="760" y="1144" font-size="9.5" fill="#475569">硬约束：不动</text>
+  <rect x="30" y="1152" width="1540" height="26" fill="#f6f8fb"/>
+  <rect x="30" y="1155" width="5" height="20" rx="2" fill="#22c55e"/>
+  <text x="42" y="1170" font-size="10.5" font-weight="700" fill="#0f172a">备用</text>
+  <text x="288" y="1170" font-size="10" fill="#334155">右 R18</text>
+  <text x="452" y="1170" font-size="10" fill="#334155">GPIO21</text>
+  <text x="760" y="1170" font-size="9.5" fill="#475569">唯一空闲脚</text>
+  <text x="30" y="1204" font-size="15" font-weight="700" fill="#b91c1c">冲突：屏幕同时要求「连续 + 右侧」时，与「右电机 4 连续」互斥</text>
+  <rect x="30" y="1214" width="1540" height="196" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="44" y="1238" font-size="10.5" fill="#7f1d1d">右侧可用脚只有 10 个：R4~R10（1/2/42/41/40/39/38 共 7 连）+ R16~R18（48/47/21 共 3 连）。R11~R13 是 PSRAM、R14/R15 是 strapping、R19/R20 让给板间 UART1、R2/R3 是 UART0 —— 这几段把 22 脚切成了两段，凑不出「6 连 + 4 连」共 10 脚。</text>
+  <text x="44" y="1270" font-size="10.5" fill="#7f1d1d">即：屏幕占 R4~R9 后，右电机只剩 R10(38) + R16/R17/R18，属于「1 + 3」两段，不再连续。</text>
+  <text x="44" y="1302" font-size="10.5" fill="#166534">方案 A（本图采用，规则全满足）：屏幕放左侧 L15~L20（GPIO9~14 六连），右电机占 R4~R7（GPIO1/2/42/41 四连）。代价：屏幕不在右侧（用户偏好项落空），好处：SCLK/MOSI 仍在 GPIO12/11 的 FSPI 原生 IO，40 MHz 走 IOMUX 的口径不变。</text>
+  <text x="44" y="1334" font-size="10.5" fill="#166534">方案 B（屏幕优先右侧）：屏幕占 R4~R9（GPIO1/2/42/41/40/39），右电机拆成 R10 + R16~R18。代价：右电机四根线分两段走线、且 SCLK/MOSI 失去 IOMUX（改走 GPIO 矩阵，40 MHz 仍有风险，建议降到 26~40 MHz 实测）；左列则空出 L15~L20 给超声/测速/舵机。</text>
+  <text x="44" y="1366" font-size="10.5" fill="#7c2d12">不建议 C：把板间 UART1 从 19/20 挪走可多出 2 连，但 19/20 是硬约束（内置 USB-JTAG 已牺牲），挪动会同时破坏现有 PeerLink 与烧录通道。</text>
+  <text x="30" y="1520" font-size="9.5" fill="#64748b">本图已落地：Pin.h、Motor.cpp、ServoControl.h、AudioBus.h、Sensor.h、Ultrasonic.h、platformio.ini 的 TFT 六个宏均已按本图修改；烧录口规范：副板走左侧 OTG、主板走右侧 CH340。</text>
+</svg>

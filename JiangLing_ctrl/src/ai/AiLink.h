@@ -43,8 +43,23 @@ void wake();
 // 关闭当前会话（远程操控开启时调用）：发 listen stop，恢复等待唤醒。
 void closeSession();
 
+// 只打断当前 TTS 播报：发 abort、清空下行环形缓冲、丢弃喇叭 DMA 残留。
+// 只置标志，真正的 WSS 操作在 AI 任务里执行。
+void requestAbort();
+
+// 当前是否需要上行音频（会话中且不在播报）。MicPump 据此分发。
+bool isListening();
+
+// MicPump 推送一帧上行采样（非阻塞，内部有临界区保护）。
+void feedUplink(const int16_t* samples, size_t count);
+
 SessionState state();
 const char* stateName(SessionState value);
+
+// 小智身份字段（App 只读展示，不参与 AI 会话状态机）：
+// clientId 由 MAC 派生，重启不变；activationCode 只在上报 OTA 拿到激活码后非空。
+String clientId();
+String activationCode();
 
 }  // namespace AiLink
 

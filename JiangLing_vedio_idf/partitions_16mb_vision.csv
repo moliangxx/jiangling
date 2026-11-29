@@ -1,0 +1,19 @@
+# Sub-board 16 MB full layout (vision build)
+# Finalized 2026-11-15; see the project strategy doc under index/ (AI and network plan, section 7.1).
+#
+# Differences from the old default_8MB layout:
+#   - app0 expanded from 3.19 MiB to 4 MiB
+#   - app1 removed (sub-board has no OTA; rollback requires reflashing)
+#   - new model partition of 8 MiB for the face recognition model
+#   - spiffs changed from 1.56 MiB to 3.875 MiB
+#
+# Keep this file pure ASCII: PlatformIO parses the CSV as GBK on Windows and
+# fails on any non-ASCII byte (e.g. UnicodeDecodeError at _parse_partitions).
+#
+# name,     type, subtype,  offset,    size,      flags
+nvs,        data, nvs,      0x9000,    0x5000,
+otadata,    data, ota,      0xe000,    0x2000,
+app0,       app,  ota_0,    0x10000,   0x400000,
+model,      data, 0x40,     0x410000,  0x800000,
+spiffs,     data, spiffs,   0xC10000,  0x3E0000,
+coredump,   data, coredump, 0xFF0000,  0x10000,

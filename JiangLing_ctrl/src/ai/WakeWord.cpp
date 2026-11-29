@@ -10,7 +10,7 @@
 #include "WakeWord.h"
 
 #include "AiConfig.h"
-#include "../main/audio/Mic.h"
+#include "../audio/Mic.h"
 
 #if AI_ENABLE_WAKEWORD
 #include <ESP_SR.h>
@@ -73,7 +73,7 @@ bool begin() {
 
   // 这里只启唤醒词模式；中文命令词模型在预编译库里是 CONFIG_SR_MN_CN_NONE，不可用。
   const esp_err_t err = sr_start(wakeFill, nullptr, SR_CHANNELS_MONO,
-                                 SR_MODE_WAKEWORD, "M", nullptr, 0,
+                                 SR_MODE_WAKEWORD, .M., nullptr, 0,
                                  wakeEvent, nullptr);
   if (err != ESP_OK) {
     Serial.printf("[AI] 唤醒词启动失败：sr_start=%d（常见原因：缺少 model 分区或模型未启用）\n",

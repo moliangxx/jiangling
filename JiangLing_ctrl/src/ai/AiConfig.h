@@ -3,7 +3,7 @@
  * ai/AiConfig.h —— AI 通道的编译开关与参数
  * ============================================================
  * 【凭据来源】
- *   WiFi 凭据不再写在本文件：由 CMD_WIFI_STA_CONFIG(0xC5) 经 UDP 8081 下发到 RAM（不落 NVS），
+ *   WiFi 凭据不再写在本文件：由 CMD_WIFI_STA_CONFIG(0xC5) 经 TCP 8080 下发到 RAM（不落 NVS），
  *   上电由 main/wife/Wifi 类读取（编译期默认值，不落 NVS）。AiLink 只询问 Wifi.hasInternet()。
  *
  * 【编解码开关】
@@ -26,6 +26,9 @@
 // ---- 编译开关（0/1）----
 #define AI_ENABLE_OPUS 0
 #define AI_ENABLE_WAKEWORD 0
+// OTA 下发的 token 是否完整打印（1 = 完整，0 = 只打前 8 位）。
+// 完整 token 用于在电脑上复现 wss 握手与 PCM 上行验证。
+#define AI_LOG_FULL_TOKEN 1
 
 // ---- 小智云地址（api.tenclass.net，不是 tencent.net）----
 #define AI_OTA_URL "https://api.tenclass.net/xiaozhi/ota/"

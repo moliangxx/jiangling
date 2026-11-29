@@ -1,4 +1,4 @@
-package com.example.jiangling.data.log
+﻿package com.example.jiangling.data.log
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

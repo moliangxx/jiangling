@@ -36,7 +36,11 @@ private data class CommandInfo(
 )
 
 /**
- * App 已实现的命令清单，共 20 条。
+ * App 实际会发送的命令清单。
+ *
+ * 2026-11-28 起不再收录配网命令 `0xC4`/`0xC5`/`0xC6`/`0xC8`/`0xC9`：固件侧已整组废弃
+ * （回 reason=4 + `0x9F result=2`），App 也不再发送；WiFi 凭据只走 `0xCF` 添加 / `0xD5` 删除。
+ * `0xCA` 恢复出厂仍由固件保留，但 App 已没有入口，故同样不收录。
  *
  * 未收录：`0xEB CMD_MOVE_VECTOR`（摇杆向量运动）——协议文档已定义，
  * 但 App 没有对应常量、组装与发送逻辑，固件也尚未实现，因此不列入。
@@ -46,9 +50,9 @@ private val commands = listOf(
         function = "会话初始化",
         zone = "系统",
         typeHex = "0xC0",
-        decValue = "21",
+        decValue = "22",
         decNote = "协议版本号（PROTOCOL_VERSION）",
-        special = "SEQ=0、免去重；每次新会话第一帧；应答 ACK_SESSION_INIT，版本不相等回 5"
+        special = "SEQ=0、免去重；每次新会话第一帧；回执 0x8E(cmdType=0xC0)，版本不匹配回 reason=1"
     ),
     CommandInfo(
         function = "查询序列号",
@@ -56,7 +60,7 @@ private val commands = listOf(
         typeHex = "0xC1",
         decValue = "0~255",
         decNote = "要查询的 targetSeq",
-        special = "调试用；应答状态 1=有 / 2=无"
+        special = "调试用；回执 0x8E reason=0"
     ),
     CommandInfo(
         function = "请求设备信息",
@@ -64,31 +68,7 @@ private val commands = listOf(
         typeHex = "0xC2",
         decValue = "—",
         decNote = "无参数（LEN=0）",
-        special = "应答 0/3，随后补发一轮 DAT_INFO（0x83→0x84→0x85→0x90）"
-    ),
-    CommandInfo(
-        function = "选择 WiFi 模式",
-        zone = "系统",
-        typeHex = "0xC4",
-        decValue = "0 / 1 / 2",
-        decNote = "0=STA 连路由器，1=AP 自建热点，2=APSTA",
-        special = "写入 NVS；>2 或缺 STA 凭据回 5；切换会关闭已建立的 TCP 连接"
-    ),
-    CommandInfo(
-        function = "下发路由器凭据",
-        zone = "系统",
-        typeHex = "0xC5",
-        decValue = "2~96 字节",
-        decNote = "[ssidLen][SSID][密码]；SSID 1~32，密码 0 或 8~63",
-        special = "按实际长度填写，不补齐 0x00；密码不打印日志"
-    ),
-    CommandInfo(
-        function = "下发热点凭据",
-        zone = "系统",
-        typeHex = "0xC6",
-        decValue = "2~96 字节",
-        decNote = "布局同 0xC5",
-        special = "写入 NVS；AP 正在运行时立即重建热点"
+        special = "0x8E reason=0 后补发一轮 DAT_INFO（0x83→0x84→0x85→0x90）"
     ),
     CommandInfo(
         function = "查询 WiFi 状态",
@@ -96,7 +76,7 @@ private val commands = listOf(
         typeHex = "0xC7",
         decValue = "—",
         decNote = "无参数（LEN=0）",
-        special = "ACK 3 后补一帧 DAT_WIFI_STATUS(0x86)"
+        special = "0x8E reason=0 后补一帧 DAT_WIFI_STATUS(0x86)"
     ),
     CommandInfo(
         function = "音频自检",
@@ -104,7 +84,7 @@ private val commands = listOf(
         typeHex = "0xD0",
         decValue = "0 / 1 / 2",
         decNote = "0=启动提示音，1=1 kHz/200 ms 测试音，2=停止",
-        special = "ACK 0/3/4/5/6"
+        special = "0x8E reason=0；0x8F state 1/2/4"
     ),
     CommandInfo(
         function = "音量调节",
@@ -112,7 +92,7 @@ private val commands = listOf(
         typeHex = "0xD1",
         decValue = "0~100",
         decNote = "音量百分比：0 静音，100 满量程",
-        special = "响度上限由功放 GAIN 决定；ACK 1/3"
+        special = "响度上限由功放 GAIN 决定；回执 0x8E reason=0"
     ),
     CommandInfo(
         function = "录音并自动回放",
@@ -120,7 +100,7 @@ private val commands = listOf(
         typeHex = "0xD2",
         decValue = "1~10",
         decNote = "录音时长（秒）",
-        special = "录完由设备自动回放；0 或 >10 回 5；ACK 0/3/4"
+        special = "录完由设备自动回放；0 或 >10 回 reason=2；0x8E reason=0 → 0x8F state=1/4"
     ),
     CommandInfo(
         function = "请求录音",
@@ -128,7 +108,7 @@ private val commands = listOf(
         typeHex = "0xD3",
         decValue = "—",
         decNote = "无参数（LEN=0）",
-        special = "固件未实现，ACK 仅 4；App 由 DAT_REQ 请求码 2 触发"
+        special = "固件未实现，回 0x8E reason=3；App 由 DAT_REQ 请求码 2 触发"
     ),
     CommandInfo(
         function = "急停",
@@ -136,7 +116,7 @@ private val commands = listOf(
         typeHex = "0xE0",
         decValue = "—",
         decNote = "无参数（LEN=0）",
-        special = "最高优先级；ACK 3"
+        special = "最高优先级；回执 0x8E reason=0"
     ),
     CommandInfo(
         function = "前进",
@@ -144,7 +124,7 @@ private val commands = listOf(
         typeHex = "0xE1",
         decValue = "0~100",
         decNote = "最大线速度百分比",
-        special = "1 s 内无新命令自动停止；ACK 0/3/4/5/6"
+        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
     ),
     CommandInfo(
         function = "后退",
@@ -152,7 +132,7 @@ private val commands = listOf(
         typeHex = "0xE2",
         decValue = "0~100",
         decNote = "最大线速度百分比",
-        special = "1 s 内无新命令自动停止；ACK 0/3/4/5/6"
+        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
     ),
     CommandInfo(
         function = "原地左转",
@@ -160,7 +140,7 @@ private val commands = listOf(
         typeHex = "0xE3",
         decValue = "0~100",
         decNote = "最大角速度百分比",
-        special = "1 s 内无新命令自动停止；ACK 0/3/4/5/6"
+        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
     ),
     CommandInfo(
         function = "原地右转",
@@ -168,7 +148,7 @@ private val commands = listOf(
         typeHex = "0xE4",
         decValue = "0~100",
         decNote = "最大角速度百分比",
-        special = "1 s 内无新命令自动停止；ACK 0/3/4/5/6"
+        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
     ),
     CommandInfo(
         function = "云台俯仰",
@@ -176,15 +156,15 @@ private val commands = listOf(
         typeHex = "0xE5",
         decValue = "0~255",
         decNote = "线性映射 0°~180°",
-        special = "无云台硬件回 6"
+        special = "无云台硬件 0x8F state=2 reason=1"
     ),
     CommandInfo(
         function = "云台水平",
         zone = "运动",
         typeHex = "0xE6",
         decValue = "0~255",
-        decNote = "线性映射 0°~360°",
-        special = "无云台硬件回 6"
+        decNote = "线性映射 0°~180°",
+        special = "无云台硬件 0x8F state=2 reason=1"
     ),
     CommandInfo(
         function = "横向左移",
@@ -192,7 +172,7 @@ private val commands = listOf(
         typeHex = "0xE7",
         decValue = "0~100",
         decNote = "横移最大速度百分比",
-        special = "固件未实现，ACK 仅 4"
+        special = "固件未实现，回 0x8E reason=4（本机型不支持）"
     ),
     CommandInfo(
         function = "横向右移",
@@ -200,7 +180,7 @@ private val commands = listOf(
         typeHex = "0xE8",
         decValue = "0~100",
         decNote = "横移最大速度百分比",
-        special = "固件未实现，ACK 仅 4"
+        special = "固件未实现，回 0x8E reason=4（本机型不支持）"
     )
 )
 

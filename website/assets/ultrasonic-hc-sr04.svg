@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="566" viewBox="0 0 1120 566" font-family="Microsoft YaHei, sans-serif">
+<style>
+.bg{fill:#0b111a}
+.t{font-size:17px;font-weight:bold;fill:#22d3ee}
+.s{font-size:10.5px;fill:#7d8fa3}
+.z{font-size:11.5px;font-weight:bold}
+.h{font-size:9.5px;font-weight:bold;fill:#67e8f9}
+.c{font-size:9.5px;fill:#cbd5e1}
+.sk{font-size:9.5px;font-weight:bold;fill:#e6edf3}
+.nt{font-size:9.5px;fill:#7d8fa3}
+.w{font-size:9.5px;fill:#fca5a5}
+</style>
+<rect width="1120" height="566" class="bg"/>
+<text x="24" y="34" class="t">HC-SR04 超声波接线图</text>
+<text x="24" y="54" class="s">实物丝印顺序 VCC / TRIG / ECHO / GND　·　接主控 GPIO18(TRIG) / GPIO21(ECHO)，5 V 供电</text>
+<rect x="24" y="72" width="336" height="396" rx="8" fill="#0d1622" stroke="#2dd4bf" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="38" y="92" class="z" fill="#2dd4bf">实物外形 · 引脚自上而下</text>
+<rect x="190" y="118" width="150" height="330" rx="6" fill="#0e3b52" stroke="#2dd4bf" stroke-width="1.6"/>
+<circle cx="265" cy="180" r="40" fill="#0a2836" stroke="#7dd3c7" stroke-width="2"/>
+<circle cx="265" cy="180" r="24" fill="#0f3444"/>
+<circle cx="265" cy="352" r="40" fill="#0a2836" stroke="#7dd3c7" stroke-width="2"/>
+<circle cx="265" cy="352" r="24" fill="#0f3444"/>
+<text x="232" y="142" class="nt">T</text>
+<text x="232" y="404" class="nt">R</text>
+<text x="330" y="300" class="nt" transform="rotate(90 330 300)">HC-SR04</text>
+<rect x="174" y="151" width="16" height="18" rx="2" fill="#2dd4bf"/>
+<line x1="174" y1="160" x2="150" y2="160" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="144" y="159" class="sk" text-anchor="end">VCC</text>
+<text x="144" y="171" class="nt" text-anchor="end">5V</text>
+<rect x="174" y="223" width="16" height="18" rx="2" fill="#2dd4bf"/>
+<line x1="174" y1="232" x2="150" y2="232" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="144" y="231" class="sk" text-anchor="end">TRIG</text>
+<text x="144" y="243" class="nt" text-anchor="end">GPIO18</text>
+<rect x="174" y="295" width="16" height="18" rx="2" fill="#2dd4bf"/>
+<line x1="174" y1="304" x2="150" y2="304" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="144" y="303" class="sk" text-anchor="end">ECHO</text>
+<text x="144" y="315" class="nt" text-anchor="end">GPIO21</text>
+<rect x="174" y="367" width="16" height="18" rx="2" fill="#2dd4bf"/>
+<line x1="174" y1="376" x2="150" y2="376" stroke="#2dd4bf" stroke-width="1.6"/>
+<text x="144" y="375" class="sk" text-anchor="end">GND</text>
+<text x="144" y="387" class="nt" text-anchor="end">GND</text>
+<text x="384" y="96" class="h">序号</text>
+<text x="416" y="96" class="h">丝印</text>
+<text x="508" y="96" class="h">功能</text>
+<text x="744" y="96" class="h">接主控</text>
+<text x="886" y="96" class="h">复用 / 限制</text>
+<line x1="380" y1="103" x2="1096" y2="103" stroke="#1f2f3f"/>
+<text x="384" y="132" class="nt">1</text>
+<text x="416" y="132" class="sk">VCC</text>
+<text x="508" y="132" class="c">电源输入 5 V</text>
+<text x="744" y="132" class="sk">DC93512 5V</text>
+<text x="886" y="132" class="c">5 V 供电才有稳定测距，不要接 3.3 V</text>
+<line x1="380" y1="142" x2="1096" y2="142" stroke="#16222f"/>
+<text x="384" y="164" class="nt">2</text>
+<text x="416" y="164" class="sk">TRIG</text>
+<text x="508" y="164" class="c">触发输入（主控→模块）</text>
+<text x="744" y="164" class="sk">GPIO18</text>
+<text x="886" y="164" class="c">输出；每次≥10 µs 高脉冲，普通 IO</text>
+<line x1="380" y1="174" x2="1096" y2="174" stroke="#16222f"/>
+<text x="384" y="196" class="nt">3</text>
+<text x="416" y="196" class="sk">ECHO</text>
+<text x="508" y="196" class="c">回响输出（模块→主控）</text>
+<text x="744" y="196" class="sk">GPIO21</text>
+<text x="886" y="196" class="c">输入；5 V 版必须 1k+2k 分压到 3.3V</text>
+<line x1="380" y1="206" x2="1096" y2="206" stroke="#16222f"/>
+<text x="384" y="228" class="nt">4</text>
+<text x="416" y="228" class="sk">GND</text>
+<text x="508" y="228" class="c">电源地</text>
+<text x="744" y="228" class="sk">公共地</text>
+<text x="886" y="228" class="c">与主板、降压模块共地</text>
+<rect x="372" y="256" width="724" height="180" rx="8" fill="#111a25" stroke="#1f2f3f"/>
+<text x="388" y="280" class="h">接线与固件口径</text>
+<text x="388" y="304" class="c">① 引脚顺序按实物丝印自上而下：VCC → TRIG → ECHO → GND，与 05-接线文档 §2.12 一致。</text>
+<text x="388" y="324" class="c">② 固件用上升/下降沿中断计时（非阻塞），60 ms 一次，30 ms 无回响判无效；结果由 DAT_US 以 cm 上报。</text>
+<text x="388" y="344" class="c">③ TRIG=GPIO18 / ECHO=GPIO21 均为普通 IO：非 strapping、非 USB、不占 Flash / Octal PSRAM，可自由中断。</text>
+<text x="388" y="364" class="c">④ 未采购/未接线时 ULTRASONIC_ENABLE=0，驱动只打一行日志，不上报 DAT_US。</text>
+<text x="388" y="384" class="c">⑤ AJ-SR04M 等 3.3 V 宽压版 ECHO 可直连 GPIO21；HC-SR04 5 V 版必须分压。</text>
+<text x="388" y="404" class="nt">⑥ 安装：探头正对前方，离地≥10 cm；两探头之间不要贴胶带或遮挡海绵。</text>
+<rect x="372" y="448" width="724" height="100" rx="8" fill="#111a25" stroke="#f472b6" stroke-width="1.2"/>
+<text x="388" y="470" class="h" fill="#f9a8d4">逐脚：为什么这样接 · 不接/接错会怎样</text>
+<text x="388" y="492" class="c">① VCC：5 V 才有稳定发射功率；接 3.3 V = 测距变短/乱跳，接反 = 模块不工作。</text>
+<text x="388" y="510" class="c">② TRIG：GPIO18 输出 ≥10 µs 高脉冲；不接 = 永远无测距，误接 5 V 会打坏输入。</text>
+<text x="388" y="528" class="c">③ ECHO：GPIO21 输入回响宽度；5 V 版不分压 = 烧 GPIO，接错脚 = 恒 0 或恒满量程。</text>
+<text x="388" y="546" class="c">④ GND：与主板同点共地；不共地 = 回响乱跳，距离无法判定。</text>
+</svg>

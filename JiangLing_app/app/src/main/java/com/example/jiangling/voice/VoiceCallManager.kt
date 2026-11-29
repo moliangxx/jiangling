@@ -24,23 +24,42 @@ sealed interface VoiceState {
 }
 
 /**
+ * 语音按钮的两种工作方式。
+ *
+ * - [PHONE]（默认）：手机采音 → UDP 8888 → 主板喇叭，即「对讲」；开麦时先发
+ *   `0xD4 [2]` 打断 AI 播报，保留打断能力。老版本就是这个行为，恢复为默认。
+ * - [DEVICE]：只发 `0xD4 [0]/[1]` 让设备自己录音（设备直连小智云时用），
+ *   App 不占麦克风。
+ */
+enum class VoiceMode {
+    PHONE,
+    DEVICE
+}
+
+/**
  * 语音采集链路（首页左上角「语音通话」圆形开关背后的实现）。
  *
- * 【为什么只做本机采集】
- * 协议文档 `index/江灵通信协议/总览.md` 明确：AI 语音识别/播报全部在设备侧完成，
- * App 不推流、不调用 AI 接口；当前 CMD 里没有实时语音上行/下行命令（音频只有
- * `CMD_AUDIO_TEST` / `CMD_VOLUME` / `CMD_RECORD` / `CMD_REQ_RECORD`）。
- * 因此这里实现的是**真实可验证的本机麦克风链路**：16 kHz / 单声道 / PCM16 采集，
- * 开关能真实启停；不伪造「已和板子通话」。
+ * 【通道】
+ * 采集：16 kHz / 单声道 / PCM16（AudioRecord）；
+ * 上行：独立的 UDP 8888 轻量帧，由 [VoiceUplink] 按 `index/江灵通信协议/语音.md` §10 组包
+ * （[flags 1B][ts 低16位 小端 2B][PCM16LE 640B] = 643B / 20ms）。它不走 V21 五段帧、
+ * 不算 CRC、不占 8081/8080，与命令通道互不影响。
+ * 下行：同一个 socket 收板端回传的同格式轻量帧，由 [VoiceDownlink] 用 AudioTrack
+ * （USAGE_VOICE_COMMUNICATION / 16 kHz / 单声道 / PCM16）播放，双向全双工。
  *
  * 【生命周期】
- * 开启 → 申请 RECORD_AUDIO → 创建 AudioRecord → 进入 RECORDING → 后台持续读缓冲；
- * 关闭 / 出错 → 停止读线程、release AudioRecord、状态复位为 [VoiceState.Off]。
+ * 开启 → 校验 RECORD_AUDIO → 创建 AudioRecord 并进入 RECORDING → 建 [VoiceUplink]（首包 START）
+ *      → 建 [VoiceDownlink]（复用同一个 socket，AudioTrack 播板端回传的语音）
+ *      → 后台持续读缓冲并逐包推给上行通道；
+ * 关闭 / 出错 → 先停下行并释放 AudioTrack，再发 END 关上行通道，然后停止读线程、
+ *      release AudioRecord，状态复位为 [VoiceState.Off]。
  *
+ * @param targetProvider 主板地址（拿不到时为 null，直接判失败，不静默丢弃）
  * @param onNotice 失败/权限提示（接到 MainViewModel 的统一 Toast 通道）
  */
 class VoiceCallManager(
     private val context: Context,
+    private val targetProvider: () -> String?,
     private val onNotice: (String) -> Unit
 ) {
     companion object {
@@ -53,6 +72,8 @@ class VoiceCallManager(
 
     private var recorder: AudioRecord? = null
     private var worker: Thread? = null
+    private var uplink: VoiceUplink? = null
+    private var downlink: VoiceDownlink? = null
 
     @Volatile
     private var running = false
@@ -118,9 +139,39 @@ class VoiceCallManager(
             return false
         }
 
+        // 采集就绪后再建上行通道：建不起来就整条链路判失败，不留「有反馈但不发包」的假开启。
+        val target = targetProvider()
+        if (target == null) {
+            record.release()
+            fail("语音通道未建立：还没有拿到主板地址")
+            return false
+        }
+        val up = VoiceUplink(target) { reason -> fail(reason) }
+        // 先挂到字段上：发送线程可能在 start() 返回前就报错，fail() 要能关掉这条通道
+        uplink = up
+        if (!up.start()) {
+            // 原因已由 VoiceUplink 的 onFailure → fail() 给出，这里只负责释放麦克风
+            uplink = null
+            record.release()
+            return false
+        }
+
         recorder = record
         running = true
         _state.value = VoiceState.On
+
+        // 下行随会话一起起：与上行共用同一个 socket（板端按首包源端口回包）。
+        // 播放建不起来只是降级成单向对讲，不拆掉上行链路。
+        val down = VoiceDownlink(
+            context = context,
+            socketProvider = { up.sharedSocket() },
+            captureSessionId = record.audioSessionId,
+            onNotice = onNotice
+        )
+        downlink = down
+        if (!down.start()) {
+            downlink = null
+        }
 
         // 持续读缓冲：只有真的在 read，链路才算"活着"；read 返回负值即判定链路中断
         worker = thread(name = "VoiceCapture", isDaemon = true) {
@@ -132,6 +183,8 @@ class VoiceCallManager(
                         if (running) fail("麦克风采集异常（code=$read），已自动关闭")
                         break
                     }
+                    // 直接交给上行通道：内部有界缓冲 + 50 包每秒节拍，不在这里做任何 IO
+                    uplink?.push(buffer, read)
                 }
             } catch (t: Throwable) {
                 if (running) fail("麦克风采集中断：${t.message ?: t.javaClass.simpleName}，已自动关闭")
@@ -143,6 +196,12 @@ class VoiceCallManager(
     /** 关闭采集链路并复位；重复调用安全 */
     fun stop() {
         running = false
+        // 先停下行（释放 AudioTrack、AEC 并恢复音频模式），再发 END 关上行
+        downlink?.stop()
+        downlink = null
+        // 先发 END 结束对端会话，再停本地采集
+        uplink?.stop()
+        uplink = null
         recorder?.let { record ->
             try {
                 record.stop()
@@ -167,6 +226,10 @@ class VoiceCallManager(
     /** 失败统一出口：复位 UI + 释放设备 + 提示原因（失败自动复位，不留下"假开启"） */
     private fun fail(reason: String) {
         running = false
+        downlink?.stop()
+        downlink = null
+        uplink?.stop()
+        uplink = null
         recorder?.let { record ->
             try {
                 record.stop()

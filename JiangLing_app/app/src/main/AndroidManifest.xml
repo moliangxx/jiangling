@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- WiFi 命令通道：UDP 8081 下行 + TCP 8080 回程 -->
+    <!-- WiFi 命令通道：UDP 8081 下行 + TCP 8080 回程；
+         副板视频：App 直连 http://<副板IP>:81/stream（MJPEG，明文 HTTP） -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- 首页语音开关：本机麦克风采集（运行时在点开关时申请） -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- 语音双向：AudioManager.setMode(MODE_IN_COMMUNICATION) 与 AcousticEchoCanceler 需要
+         （普通权限，安装即授予；没有它会退化成没有回声消除的单向播放） -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
         android:allowBackup="true"
@@ -16,7 +21,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.JiangLing">
+        android:theme="@style/Theme.JiangLing"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".main.MainActivity"
             android:exported="true"

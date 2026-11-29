@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" font-family="Microsoft YaHei, sans-serif">
+<style>
+.bg{fill:#0b111a}
+.t{font-size:17px;font-weight:bold;fill:#22d3ee}
+.s{font-size:10.5px;fill:#7d8fa3}
+.z{font-size:11.5px;font-weight:bold}
+.h{font-size:9.5px;font-weight:bold;fill:#67e8f9}
+.c{font-size:9.5px;fill:#cbd5e1}
+.sk{font-size:9.5px;font-weight:bold;fill:#e6edf3}
+.nt{font-size:9.5px;fill:#7d8fa3}
+.w{font-size:9.5px;fill:#fca5a5}
+</style>
+<rect width="1120" height="600" class="bg"/>
+<text x="24" y="34" class="t">TCRT5000 红外测速接线图（左后轮）</text>
+<text x="24" y="54" class="s">实物丝印顺序 AO / DO / GND / VCC　·　DO → GPIO15 上升沿计数，VCC 3.3 V</text>
+<rect x="24" y="72" width="336" height="320" rx="8" fill="#0d1622" stroke="#f472b6" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="38" y="92" class="z" fill="#f472b6">实物外形 · 引脚自左向右</text>
+<rect x="90" y="170" width="250" height="112" rx="4" fill="#132a4a" stroke="#f472b6" stroke-width="1.6"/>
+<circle cx="150" cy="212" r="15" fill="#2980b9" stroke="#7dd3fc" stroke-width="1.5"/>
+<circle cx="196" cy="212" r="15" fill="#0a0f14" stroke="#64748b" stroke-width="1.5"/>
+<text x="173" y="164" class="nt" text-anchor="middle">TCRT5000</text>
+<rect x="240" y="196" width="52" height="32" rx="3" fill="#0a0f14" stroke="#475569"/>
+<text x="266" y="216" class="nt" text-anchor="middle">LM393</text>
+<circle cx="316" cy="212" r="12" fill="#8b6914" stroke="#e0b64a"/>
+<text x="316" y="248" class="nt" text-anchor="middle">灵敏度</text>
+<rect x="123" y="282" width="18" height="16" rx="2" fill="#f472b6"/>
+<line x1="132" y1="298" x2="132" y2="316" stroke="#f472b6" stroke-width="1.6"/>
+<text x="132" y="332" class="sk" text-anchor="middle">AO</text>
+<text x="132" y="348" class="nt" text-anchor="middle">不接</text>
+<rect x="179" y="282" width="18" height="16" rx="2" fill="#f472b6"/>
+<line x1="188" y1="298" x2="188" y2="316" stroke="#f472b6" stroke-width="1.6"/>
+<text x="188" y="332" class="sk" text-anchor="middle">DO</text>
+<text x="188" y="348" class="nt" text-anchor="middle">GPIO15</text>
+<rect x="229" y="282" width="18" height="16" rx="2" fill="#f472b6"/>
+<line x1="238" y1="298" x2="238" y2="316" stroke="#f472b6" stroke-width="1.6"/>
+<text x="238" y="332" class="sk" text-anchor="middle">GND</text>
+<text x="238" y="348" class="nt" text-anchor="middle">GND</text>
+<rect x="279" y="282" width="18" height="16" rx="2" fill="#f472b6"/>
+<line x1="288" y1="298" x2="288" y2="316" stroke="#f472b6" stroke-width="1.6"/>
+<text x="288" y="332" class="sk" text-anchor="middle">VCC</text>
+<text x="288" y="348" class="nt" text-anchor="middle">3.3V</text>
+<text x="384" y="96" class="h">序号</text>
+<text x="416" y="96" class="h">丝印</text>
+<text x="508" y="96" class="h">功能</text>
+<text x="744" y="96" class="h">接主控</text>
+<text x="886" y="96" class="h">复用 / 限制</text>
+<line x1="380" y1="103" x2="1096" y2="103" stroke="#1f2f3f"/>
+<text x="384" y="132" class="nt">1</text>
+<text x="416" y="132" class="sk">AO</text>
+<text x="508" y="132" class="c">模拟反射量输出</text>
+<text x="744" y="132" class="sk">不接</text>
+<text x="886" y="132" class="c">本项目不用；需要看反射强弱时才接 ADC</text>
+<line x1="380" y1="142" x2="1096" y2="142" stroke="#16222f"/>
+<text x="384" y="164" class="nt">2</text>
+<text x="416" y="164" class="sk">DO</text>
+<text x="508" y="164" class="c">数字电平输出（LM393 比较）</text>
+<text x="744" y="164" class="sk">GPIO15</text>
+<text x="886" y="164" class="c">上升沿中断计数；普通 IO，非 strapping/USB</text>
+<line x1="380" y1="174" x2="1096" y2="174" stroke="#16222f"/>
+<text x="384" y="196" class="nt">3</text>
+<text x="416" y="196" class="sk">GND</text>
+<text x="508" y="196" class="c">电源地</text>
+<text x="744" y="196" class="sk">公共地</text>
+<text x="886" y="196" class="c">与主板、测速区共地</text>
+<line x1="380" y1="206" x2="1096" y2="206" stroke="#16222f"/>
+<text x="384" y="228" class="nt">4</text>
+<text x="416" y="228" class="sk">VCC</text>
+<text x="508" y="228" class="c">电源正极</text>
+<text x="744" y="228" class="sk">3.3V</text>
+<text x="886" y="228" class="c">3.3 V 供电时 DO 直接是 3.3 V 电平，无需分压</text>
+<rect x="372" y="256" width="724" height="180" rx="8" fill="#111a25" stroke="#1f2f3f"/>
+<text x="388" y="280" class="h">用途与固件口径（红外 = 测左轮转速，不是循迹）</text>
+<text x="388" y="304" class="c">① 单个模块只测左后轮：轮内侧贴 20 段黑白相间反光标记，白段反射 → DO=0，黑段 → DO=1，每转 20 个上升沿。</text>
+<text x="388" y="324" class="c">② 固件：GPIO15 上升沿中断 → 1 s 固定窗口计数 → r/s；SPEED_PULSES_PER_REV=20（待实测），由 DAT_WHEEL 上报。</text>
+<text x="388" y="344" class="c">③ DAT_WHEEL = [左轮 int16][右轮 int16]，单位 0.01 r/s；右轮不装，固定报 0xFFFF（无效）。</text>
+<text x="388" y="364" class="w">④ 不再占用 GPIO48：板载 WS2812 保留可用；0x89 DAT_IR 已废弃，编号保留不复用。</text>
+<text x="388" y="384" class="c">⑤ 中断里只加计数，不做浮点/串口；换算在 loop 里按窗口结算，避免抖动丢脉冲。</text>
+<text x="388" y="404" class="c">⑥ 安装间隙 2~5 mm，探头对准标记带；电位器顺时针提高灵敏度，调到黑白跳变稳定为止。</text>
+<rect x="372" y="440" width="724" height="140" rx="8" fill="#111a25" stroke="#f472b6" stroke-width="1.2"/>
+<text x="388" y="462" class="h" fill="#f9a8d4">逐脚：为什么这样接 · 不接/接错会怎样</text>
+<text x="388" y="484" class="c">① AO：模拟反射量，本方案不用；悬空无影响，想看反射强弱时才接 ADC。</text>
+<text x="388" y="502" class="c">② DO：LM393 比较后的数字量，每转 20 个上升沿；不接 = 无转速，误接 ADC 脚 = 无法计数。</text>
+<text x="388" y="520" class="c">③ GND：与主板同点共地；不共地 = 脉冲毛刺、多计数，转速偏高。</text>
+<text x="388" y="538" class="c">④ VCC：3.3 V 时 DO 直接是 3.3 V；接 5 V = DO 变 5 V，会打坏 GPIO15。</text>
+<text x="388" y="560" class="nt">安装朝向：发光/接收管垂直对准标记带，别让环境光直射接收管。</text>
+</svg>

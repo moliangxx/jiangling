@@ -83,7 +83,7 @@ fun <T> rememberThrottledSender(
     SideEffect {
         sender.bind(frame = { currentFrame(it) }, stop = { currentStop() })
     }
-    // 切后台 / 被遮挡：立刻按松手处理（补一帧停止 + 停掉 200ms 节拍），
+    // 切后台 / 被遮挡：立刻按松手处理（补一帧停止 + 停掉 40ms 节拍），
     // 否则拖拽中按 Home 会让最后一帧在后台一直被重发。
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(sender, lifecycleOwner) {

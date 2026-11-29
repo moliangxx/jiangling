@@ -29,22 +29,18 @@ class CommandRepository(private val dao: CommandDao) {
     /** 按 id 查询单条命令 */
     suspend fun findById(id: Long): Command? = dao.findById(id)
 
-    /** 收到板子 ACK 后更新回复内容和时间 */
+    /** 收到 `0x8E` 回执 / `0x8F` 执行状态后更新回复内容和时间 */
     suspend fun updateReply(id: Long, reply: String, replyTime: Long) =
         dao.updateReply(id, reply, replyTime)
 
-    /** 按 SEQ 找还没回复的手机发出命令（ACK 匹配用） */
-    suspend fun findUnansweredBySeq(seq: Int): Command? =
-        dao.findUnansweredBySeq(seq, M.ROLE_SEND)
-
     /**
-     * 按 SEQ 找「还没终结」的手机发出命令（待回复或只回了受理）。
+     * 按 `(SEQ, KIND_TYPE)` 找「还没终结」的手机发出命令（待回复或只回了「已收到」）。
      *
-     * 终结态（已执行 / 无法识别 / 错误 / 超时）不参与匹配：SEQ 会回绕，
+     * 终结态（完成 / 拒绝 / 超时 / 失败 / 拒收）不参与匹配：SEQ 会回绕，
      * 这样上一轮循环的历史记录不会被新一轮的回执改写。
      */
-    suspend fun findOpenBySeq(seq: Int): Command? =
-        dao.findOpenBySeq(seq, M.ROLE_SEND, M.ackStatusName(M.ACK_ST_RECEIVED))
+    suspend fun findOpenBySeq(seq: Int, kindType: Int): Command? =
+        dao.findOpenBySeq(seq, kindType, M.ROLE_SEND, M.REPLY_RECEIVED)
 
     /** 删除当前列表对应的那一段（规则和 query 完全一致） */
     suspend fun delete(time: Long, isAfter: Boolean) =

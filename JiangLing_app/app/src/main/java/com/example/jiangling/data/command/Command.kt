@@ -14,7 +14,7 @@ import com.example.jiangling.util.M
  *  - content   二进制解码后的中文含义（M.cmdName()），不是原始字节
  *  - code      二进制码源码：TYPE + PAYLOAD 的十六进制（V1.10 没有 LEN 字段），
  *              例如 "D1 64"（KIND / 分区 / 类型都已经编码在 TYPE 里，长度查表决定）
- *  - reply     回复状态中文（M.ackStatusName()）；空 = 还没收到回复
+ *  - reply     回复中文（`0x8E` 已收到 / 拒收原因、`0x8F` 完成 / 拒绝 / 超时 / 失败）；空 = 还没收到回复
  */
 @Entity(tableName = "command")
 data class Command(

@@ -1,10 +1,10 @@
-package com.example.jiangling.data
+﻿package com.example.jiangling.data
 
 /**
  * 小车实时状态——进程态，**不持久化**。
  *
  * 【数据从哪来】
- * WifiLink 收到板子发来的 DAT 帧后，由 BleDataViewModel.handleDatFrame() 解析 PAYLOAD，
+ * WifiLink 收到板子发来的 DAT 帧后，由 DeviceDataCenter.handleDatFrame() 解析 PAYLOAD，
  * 把数值写进这里。每个字段对应一种 DAT KIND_TYPE（见 M.kt 的 DAT_* 常量）。
  * `connected` 由 MainViewModel 按 WiFi 通道是否 READY 写入，不是 DAT 字段。
  *
@@ -24,24 +24,64 @@ package com.example.jiangling.data
  * 【新增字段怎么做】
  * 1) 在 M.kt 里加对应的 DAT_* KIND_TYPE 常量（如果协议里有）；
  * 2) 在这个 data class 里加字段，给个合理的默认值；
- * 3) 在 BleDataViewModel.handleDatFrame() 的 kindType when 分支里解析 PAYLOAD 并 copy()；
+ * 3) 在 DeviceDataCenter.handleDatFrame() 的 kindType when 分支里解析 PAYLOAD 并 copy()；
  * 4) 在对应的 Screen 里 collectAsState() 这个字段来显示。
  */
+/**
+ * `DAT_VISION(0x94)` 的结构化视觉结果——进程态，**不持久化**。
+ *
+ * 副板经板间 `0xF5` 上报、主板原样转推，App **只读展示**，不参与任何控制。
+ * 未收到过 0x94 时 [CarStatus.vision] 为 null，界面显示「暂无识别结果」，
+ * 不拿默认值 0 冒充"识别到 0 个目标"。
+ */
+data class VisionResult(
+    /** 帧类型：0 运动 / 1 人脸检测 / 2 人脸识别 / 3 二维码 / 4 颜色 */
+    val kind: Int,
+    /** bit0 检出目标 / bit1 识别为主人 / bit2 多目标 / bit3 结果新鲜（≤1000 ms） */
+    val flags: Int,
+    /** 目标数 0~8（超过饱和为 8） */
+    val count: Int,
+    /** 主目标类别：0 未知 / 1 人 / 2 主人 / 3 人脸 / 4 二维码 / 5 颜色目标 */
+    val cls: Int,
+    /** 主目标中心横坐标，画面宽度百分比 0~100 */
+    val x: Int,
+    /** 主目标中心纵坐标，画面高度百分比 0~100 */
+    val y: Int,
+    /** 主目标宽度百分比 */
+    val w: Int,
+    /** 主目标高度百分比 */
+    val h: Int,
+    /** 置信度 0~100（无置信度的检测器填 0） */
+    val conf: Int,
+    /** 副板自增帧号（u16，回绕） */
+    val frameId: Int,
+    /** 副板 `millis()` 低 32 位（u32，回绕） */
+    val tsMs: Long
+) {
+    /** `flags.bit0`：本帧是否检出目标 */
+    val detected: Boolean
+        get() = flags and 0x01 != 0
+}
+
 data class CarStatus(
 
     // ======= 连接相关（不是 DAT 帧，来自 WiFi 通道状态）=======
-    /** WiFi 命令通道是否 READY（UDP 8081 已开 + TCP 8080 回程已连） */
+    /** WiFi 命令通道是否 READY（TCP 8080 长连接已建立） */
     val connected: Boolean = false,
 
     // ======= 运动数据（对应 M.DAT_WHEEL = 2）=======
-    /** 左轮转速（r/s，允许负数表示反转） */
+    /** 轮转速（r/s，单路真实读数；0xFFFF 无效时不改本值） */
     val wheelLeftRps: Double = 0.0,
 
-    /** 右轮转速（r/s，允许负数表示反转） */
-    val wheelRightRps: Double = 0.0,
-
-    /** 线速度（m/s）：由左右轮转速平均后按 v = r/s × π × 0.068 换算，只用于显示 */
+    /** 线速度（m/s）：由轮转速按 v = r/s × π × 0.068 换算，只用于显示 */
     val speed: Double = 0.0,
+
+    // ======= 云台角度（对应 M.DAT_GIMBAL = 0x91）=======
+    /** 水平舵机当前命令角度（°，1° 分辨率）；未收到为 null */
+    val gimbalPanDeg: Int? = null,
+
+    /** 俯仰舵机当前命令角度（°，1° 分辨率）；未收到为 null */
+    val gimbalTiltDeg: Int? = null,
 
     /** 运行状态描述，比如 "正常" / "急停触发" / "低电量" */
     val runStatus: String = "未连接",
@@ -80,7 +120,7 @@ data class CarStatus(
 
     // ======= WiFi 状态（对应 M.DAT_WIFI_STATUS = 0x86）=======
     /**
-     * 只在 `CMD_WIFI_STATUS(0xC7)` 的 ACK 之后补发一帧，**不做周期上报**：
+     * 只在 `CMD_WIFI_STATUS(0xC7)` 的回执之后补发一帧，**不做周期上报**：
      * 字段停在最后一次收到的值，未收到时为 null。
      *
      * mode：0=STA（连路由器）/ 1=AP（自建热点）/ 2=APSTA
@@ -110,8 +150,67 @@ data class CarStatus(
     /** 超声波测距（单位 cm，对应 M.DAT_US = 1） */
     val obstacleDistance: Int? = null,
 
+    /**
+     * `0x89 DAT_IR` 已废弃：红外改为左后轮转速传感器，转速看 `leftRps`（`DAT_WHEEL`）。
+     */
+
+    // ======= 副板视频（对应 M.DAT_VIDEO_ENDPOINT = 8）=======
+    /** 副板视频端点是否可用；未收到为 null */
+    val videoEndpointAvailable: Boolean? = null,
+
+    /** 副板视频地址（App 直连 `http://ip:port/stream`）；不可用时为 null */
+    val videoIp: String? = null,
+
+    /** 副板视频端口；不可用时为 null */
+    val videoPort: Int? = null,
+
+    /**
+     * 端点来源：`"0x88"`（主板 DAT）/ `"UDP"`（副板 8083 广播兜底）/ null（没拿到）。
+     * 只用于界面区分"是不是从主板拿到的"，不影响取流。
+     */
+    val videoEndpointSource: String? = null,
+
+    // ======= 小智身份（0x8B/0x8C 每会话一次，0x8D 事件型）=======
+    /** 小智 Device-Id：主板 WiFi STA MAC，小写冒号 `aa:bb:cc:dd:ee:ff`；未收到为 null */
+    val deviceId: String? = null,
+
+    /** 小智 Client-Id：UUID v4 文本（小写 8-4-4-4-12）；未收到为 null */
+    val clientId: String? = null,
+
+    /** 小智激活码：6 位数字，需联网 OTA 才有；未拿到为 null */
+    val aiActivationCode: String? = null,
+
+    // ======= 副板内存（对应 M.DAT_PEER_INFO = 10，副板就绪后 5 s 一帧）=======
+    /** 副板 PSRAM 剩余（KB）；无 PSRAM 或未收到为 null */
+    val peerPsramFreeKb: Int? = null,
+
+    /** 副板剩余堆（KB）；未收到为 null */
+    val peerHeapFreeKb: Int? = null,
+
+    /** 副板堆总量（KB）；未收到为 null */
+    val peerHeapTotalKb: Int? = null,
+
+    // ======= 视觉结果（对应 M.DAT_VISION = 0x94，事件型，最快 5 Hz）=======
+    /** 最近一帧结构化视觉结果；**未收到过 0x94 时为 null**（界面显示「暂无识别结果」） */
+    val vision: VisionResult? = null,
+
     /** IMU 姿态角（对应预留的 DAT_IMU = 3，板子没发之前为 null） */
     val imuPitch: Double? = null,
     val imuRoll: Double? = null,
     val imuYaw: Double? = null
-)
+) {
+
+    /**
+     * 副板视频流地址（App 直连副板，不经主板转发）。
+     *
+     * 只读计算属性，不是构造参数，不影响 copy()。
+     * 端点不可用 / IP 或端口缺失 / 端口为 0 时为 null，UI 据此显示「视频未连接」。
+     */
+    val videoStreamUrl: String?
+        get() {
+            val ip = videoIp ?: return null
+            val port = videoPort ?: return null
+            if (ip.isEmpty() || port <= 0) return null
+            return "http://$ip:$port/stream"
+        }
+}

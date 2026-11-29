@@ -1,0 +1,310 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1040" viewBox="0 0 1500 1040" font-family="Microsoft YaHei, sans-serif">
+<rect width="1500" height="1040" fill="#0b111a"/>
+<text x="24" y="34" font-size="17" font-weight="bold" fill="#22d3ee">副板（视频）接线图 · GOOUUU ESP32-S3-CAM · 40Pin（左 20 / 右 20）</text>
+<text x="24" y="56" font-size="10.5" fill="#7d8fa3">实物板载 OV2640（项目文档写 OV3660）· 板间 UART1：副板 GPIO1(TX) → 主板 GPIO20，GPIO2(RX) ← 主板 GPIO19 @921600</text>
+
+<rect x="620" y="130" width="260" height="700" rx="10" fill="#12202a" stroke="#a3e635" stroke-width="1.6"/>
+<text x="750" y="168" font-size="11" fill="#e6edf3" text-anchor="middle" font-weight="bold">ESP32-S3-CAM</text>
+<text x="750" y="186" font-size="9.5" fill="#7d8fa3" text-anchor="middle">N16R8 · 双 Type-C</text>
+<rect x="700" y="206" width="100" height="62" rx="3" fill="#0a0f14" stroke="#64748b"/>
+<circle cx="750" cy="237" r="16" fill="#1e293b" stroke="#64748b"/>
+<text x="750" y="288" font-size="10" fill="#7d8fa3" text-anchor="middle">OV2640 摄像头</text>
+<rect x="650" y="704" width="64" height="34" rx="3" fill="#334155" stroke="#94a3b8"/>
+<text x="682" y="726" font-size="10" fill="#cbd5e1" text-anchor="middle">TTL</text>
+<rect x="786" y="704" width="64" height="34" rx="3" fill="#334155" stroke="#94a3b8"/>
+<text x="818" y="726" font-size="10" fill="#cbd5e1" text-anchor="middle">OTG</text>
+<text x="750" y="772" font-size="9.5" fill="#7d8fa3" text-anchor="middle">TTL=CH340 烧录/日志　OTG=原生 USB</text>
+<text x="750" y="800" font-size="9.5" fill="#7d8fa3" text-anchor="middle">摄像头走板载 FPC，不占排针</text>
+  <g font-weight="600">
+    <rect x="40" y="150" width="400" height="26" rx="4" fill="#2a2312" stroke="#fbbf24" stroke-opacity="0.55"/>
+    <text x="48" y="167" font-size="10.5" fill="#fbbf24">3.3V 输出（本方案不接）</text>
+    <text x="432" y="167" font-size="10.5" fill="#e6edf3" text-anchor="end">未接（副板由 5V 供电）</text>
+    <rect x="460" y="150" width="90" height="26" rx="4" fill="#fbbf24"/>
+    <text x="505" y="167" font-size="11" fill="#0b111a" text-anchor="middle">3V3</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="184" width="400" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="48" y="201" font-size="10.5" fill="#94a3b8">复位（不接）</text>
+    <text x="432" y="201" font-size="10.5" fill="#e6edf3" text-anchor="end">不接</text>
+    <rect x="460" y="184" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="505" y="201" font-size="11" fill="#e2e8f0" text-anchor="middle">RST</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="218" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="235" font-size="10.5" fill="#67e8f9">CAM_SIOD · ADC1_CH3(T4)</text>
+    <text x="432" y="235" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 SIOD</text>
+    <rect x="460" y="218" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="235" font-size="11" fill="#06202a" text-anchor="middle">GPIO4</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="252" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="269" font-size="10.5" fill="#67e8f9">CAM_SIOC · ADC1_CH4(T5)</text>
+    <text x="432" y="269" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 SIOC</text>
+    <rect x="460" y="252" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="269" font-size="11" fill="#06202a" text-anchor="middle">GPIO5</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="286" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="303" font-size="10.5" fill="#67e8f9">CAM_VYSNC · ADC1_CH5(T6)</text>
+    <text x="432" y="303" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 VSYNC</text>
+    <rect x="460" y="286" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="303" font-size="11" fill="#06202a" text-anchor="middle">GPIO6</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="320" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="337" font-size="10.5" fill="#67e8f9">CAM_HREF · ADC1_CH6(T7)</text>
+    <text x="432" y="337" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 HREF</text>
+    <rect x="460" y="320" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="337" font-size="11" fill="#06202a" text-anchor="middle">GPIO7</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="354" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="371" font-size="10.5" fill="#67e8f9">CAM_XCLK · ADC2_CH4(U0RTS)</text>
+    <text x="432" y="371" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 XCLK</text>
+    <rect x="460" y="354" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="371" font-size="11" fill="#06202a" text-anchor="middle">GPIO15</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="388" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="405" font-size="10.5" fill="#67e8f9">CAM_Y9 · ADC2_CH5(U0CTS)</text>
+    <text x="432" y="405" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D7</text>
+    <rect x="460" y="388" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="405" font-size="11" fill="#06202a" text-anchor="middle">GPIO16</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="422" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="439" font-size="10.5" fill="#67e8f9">CAM_Y8 · ADC2_CH6(U1TXD)</text>
+    <text x="432" y="439" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D6</text>
+    <rect x="460" y="422" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="439" font-size="11" fill="#06202a" text-anchor="middle">GPIO17</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="456" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="473" font-size="10.5" fill="#67e8f9">CAM_Y7 · ADC2_CH7(U1RXD)</text>
+    <text x="432" y="473" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D5</text>
+    <rect x="460" y="456" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="473" font-size="11" fill="#06202a" text-anchor="middle">GPIO18</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="490" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="507" font-size="10.5" fill="#67e8f9">CAM_Y4 · ADC1_CH7(T8)</text>
+    <text x="432" y="507" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D2</text>
+    <rect x="460" y="490" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="507" font-size="11" fill="#06202a" text-anchor="middle">GPIO8</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="524" width="400" height="26" rx="4" fill="#2a1215" stroke="#ef4444" stroke-opacity="0.55"/>
+    <text x="48" y="541" font-size="10.5" fill="#fca5a5">JTAG EN · ADC1_CH2(T3)</text>
+    <text x="432" y="541" font-size="10.5" fill="#e6edf3" text-anchor="end">strapping·不接</text>
+    <rect x="460" y="524" width="90" height="26" rx="4" fill="#ef4444"/>
+    <text x="505" y="541" font-size="11" fill="#ffffff" text-anchor="middle">GPIO3</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="558" width="400" height="26" rx="4" fill="#2a1215" stroke="#ef4444" stroke-opacity="0.55"/>
+    <text x="48" y="575" font-size="10.5" fill="#fca5a5">LOG（启动 strapping）</text>
+    <text x="432" y="575" font-size="10.5" fill="#e6edf3" text-anchor="end">strapping·不接</text>
+    <rect x="460" y="558" width="90" height="26" rx="4" fill="#ef4444"/>
+    <text x="505" y="575" font-size="11" fill="#ffffff" text-anchor="middle">GPIO46</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="592" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="609" font-size="10.5" fill="#67e8f9">CAM_Y3 · ADC1_CH8(T9)</text>
+    <text x="432" y="609" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D1</text>
+    <rect x="460" y="592" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="609" font-size="11" fill="#06202a" text-anchor="middle">GPIO9</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="626" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="643" font-size="10.5" fill="#67e8f9">CAM_Y5 · ADC1_CH9(T10)</text>
+    <text x="432" y="643" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D3</text>
+    <rect x="460" y="626" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="643" font-size="11" fill="#06202a" text-anchor="middle">GPIO10</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="660" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="677" font-size="10.5" fill="#67e8f9">CAM_Y2 · ADC2_CH0(T11)</text>
+    <text x="432" y="677" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D0</text>
+    <rect x="460" y="660" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="677" font-size="11" fill="#06202a" text-anchor="middle">GPIO11</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="694" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="711" font-size="10.5" fill="#67e8f9">CAM_Y6 · ADC2_CH1(T12)</text>
+    <text x="432" y="711" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 D4</text>
+    <rect x="460" y="694" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="711" font-size="11" fill="#06202a" text-anchor="middle">GPIO12</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="728" width="400" height="26" rx="4" fill="#0e2a33" stroke="#22d3ee" stroke-opacity="0.55"/>
+    <text x="48" y="745" font-size="10.5" fill="#67e8f9">CAM_PCLK · ADC2_CH2(T13)</text>
+    <text x="432" y="745" font-size="10.5" fill="#e6edf3" text-anchor="end">→ 摄像头 PCLK</text>
+    <rect x="460" y="728" width="90" height="26" rx="4" fill="#22d3ee"/>
+    <text x="505" y="745" font-size="11" fill="#06202a" text-anchor="middle">GPIO13</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="762" width="400" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="48" y="779" font-size="10.5" fill="#94a3b8">ADC2_CH3(T14)（备用）</text>
+    <text x="432" y="779" font-size="10.5" fill="#e6edf3" text-anchor="end">无去向</text>
+    <rect x="460" y="762" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="505" y="779" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO14</text>
+  </g>
+  <g font-weight="600">
+    <rect x="40" y="796" width="400" height="26" rx="4" fill="#2a2312" stroke="#fbbf24" stroke-opacity="0.55"/>
+    <text x="48" y="813" font-size="10.5" fill="#fbbf24">电源输入 ← DC93512 OUT1</text>
+    <text x="432" y="813" font-size="10.5" fill="#e6edf3" text-anchor="end">DC93512 OUT1</text>
+    <rect x="460" y="796" width="90" height="26" rx="4" fill="#fbbf24"/>
+    <text x="505" y="813" font-size="11" fill="#0b111a" text-anchor="middle">5V</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="150" width="90" height="26" rx="4" fill="#a3e635"/>
+    <text x="985" y="167" font-size="11" fill="#0b111a" text-anchor="middle">GPIO43</text>
+    <rect x="1040" y="150" width="420" height="26" rx="4" fill="#1c2a12" stroke="#a3e635" stroke-opacity="0.55"/>
+    <text x="1048" y="167" font-size="10.5" fill="#bef264">U0TXD · LED TX</text>
+    <text x="1452" y="167" font-size="10.5" fill="#e6edf3" text-anchor="end">→ TTL Type-C / CH340</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="184" width="90" height="26" rx="4" fill="#a3e635"/>
+    <text x="985" y="201" font-size="11" fill="#0b111a" text-anchor="middle">GPIO44</text>
+    <rect x="1040" y="184" width="420" height="26" rx="4" fill="#1c2a12" stroke="#a3e635" stroke-opacity="0.55"/>
+    <text x="1048" y="201" font-size="10.5" fill="#bef264">U0RXD · LED RX</text>
+    <text x="1452" y="201" font-size="10.5" fill="#e6edf3" text-anchor="end">← TTL Type-C / CH340</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="218" width="90" height="26" rx="4" fill="#a3e635"/>
+    <text x="985" y="235" font-size="11" fill="#0b111a" text-anchor="middle">GPIO1</text>
+    <rect x="1040" y="218" width="420" height="26" rx="4" fill="#1c2a12" stroke="#a3e635" stroke-opacity="0.55"/>
+    <text x="1048" y="235" font-size="10.5" fill="#bef264">ADC1_CH0 · T1 · 板载 LED TX</text>
+    <text x="1452" y="235" font-size="10.5" fill="#e6edf3" text-anchor="end">TX → 主板 GPIO20(RX)</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="252" width="90" height="26" rx="4" fill="#a3e635"/>
+    <text x="985" y="269" font-size="11" fill="#0b111a" text-anchor="middle">GPIO2</text>
+    <rect x="1040" y="252" width="420" height="26" rx="4" fill="#1c2a12" stroke="#a3e635" stroke-opacity="0.55"/>
+    <text x="1048" y="269" font-size="10.5" fill="#bef264">ADC1_CH1 · T2 · 板载 LED ON</text>
+    <text x="1452" y="269" font-size="10.5" fill="#e6edf3" text-anchor="end">RX ← 主板 GPIO19(TX)</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="286" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="303" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO42</text>
+    <rect x="1040" y="286" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="303" font-size="10.5" fill="#94a3b8">MTMS（备用）</text>
+    <text x="1452" y="303" font-size="10.5" fill="#e6edf3" text-anchor="end">无</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="320" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="337" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO41</text>
+    <rect x="1040" y="320" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="337" font-size="10.5" fill="#94a3b8">MTDI（备用）</text>
+    <text x="1452" y="337" font-size="10.5" fill="#e6edf3" text-anchor="end">无</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="354" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="371" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO40</text>
+    <rect x="1040" y="354" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="371" font-size="10.5" fill="#94a3b8">SD_DATA · MTDO（备用）</text>
+    <text x="1452" y="371" font-size="10.5" fill="#e6edf3" text-anchor="end">无</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="388" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="405" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO39</text>
+    <rect x="1040" y="388" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="405" font-size="10.5" fill="#94a3b8">SD_CLK · MTCK（备用）</text>
+    <text x="1452" y="405" font-size="10.5" fill="#e6edf3" text-anchor="end">无</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="422" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="439" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO38</text>
+    <rect x="1040" y="422" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="439" font-size="10.5" fill="#94a3b8">SD_CMD（备用）</text>
+    <text x="1452" y="439" font-size="10.5" fill="#e6edf3" text-anchor="end">无</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="456" width="90" height="26" rx="4" fill="#ef4444"/>
+    <text x="985" y="473" font-size="11" fill="#ffffff" text-anchor="middle">GPIO37</text>
+    <rect x="1040" y="456" width="420" height="26" rx="4" fill="#2a1215" stroke="#ef4444" stroke-opacity="0.55"/>
+    <text x="1048" y="473" font-size="10.5" fill="#fca5a5">PSRAM 占用</text>
+    <text x="1452" y="473" font-size="10.5" fill="#e6edf3" text-anchor="end">禁用</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="490" width="90" height="26" rx="4" fill="#ef4444"/>
+    <text x="985" y="507" font-size="11" fill="#ffffff" text-anchor="middle">GPIO36</text>
+    <rect x="1040" y="490" width="420" height="26" rx="4" fill="#2a1215" stroke="#ef4444" stroke-opacity="0.55"/>
+    <text x="1048" y="507" font-size="10.5" fill="#fca5a5">PSRAM 占用</text>
+    <text x="1452" y="507" font-size="10.5" fill="#e6edf3" text-anchor="end">禁用</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="524" width="90" height="26" rx="4" fill="#ef4444"/>
+    <text x="985" y="541" font-size="11" fill="#ffffff" text-anchor="middle">GPIO35</text>
+    <rect x="1040" y="524" width="420" height="26" rx="4" fill="#2a1215" stroke="#ef4444" stroke-opacity="0.55"/>
+    <text x="1048" y="541" font-size="10.5" fill="#fca5a5">PSRAM 占用</text>
+    <text x="1452" y="541" font-size="10.5" fill="#e6edf3" text-anchor="end">禁用</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="558" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="575" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO0</text>
+    <rect x="1040" y="558" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="575" font-size="10.5" fill="#94a3b8">Boot 键 · strapping</text>
+    <text x="1452" y="575" font-size="10.5" fill="#e6edf3" text-anchor="end">BOOT 键</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="592" width="90" height="26" rx="4" fill="#ef4444"/>
+    <text x="985" y="609" font-size="11" fill="#ffffff" text-anchor="middle">GPIO45</text>
+    <rect x="1040" y="592" width="420" height="26" rx="4" fill="#2a1215" stroke="#ef4444" stroke-opacity="0.55"/>
+    <text x="1048" y="609" font-size="10.5" fill="#fca5a5">VSPI · strapping</text>
+    <text x="1452" y="609" font-size="10.5" fill="#e6edf3" text-anchor="end">不接</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="626" width="90" height="26" rx="4" fill="#f472b6"/>
+    <text x="985" y="643" font-size="11" fill="#0b111a" text-anchor="middle">GPIO48</text>
+    <rect x="1040" y="626" width="420" height="26" rx="4" fill="#2a1220" stroke="#f472b6" stroke-opacity="0.55"/>
+    <text x="1048" y="643" font-size="10.5" fill="#f9a8d4">WS2812 · 板载 RGB</text>
+    <text x="1452" y="643" font-size="10.5" fill="#e6edf3" text-anchor="end">板载灯珠</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="660" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="677" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO47</text>
+    <rect x="1040" y="660" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="677" font-size="10.5" fill="#94a3b8">备用（未接）</text>
+    <text x="1452" y="677" font-size="10.5" fill="#e6edf3" text-anchor="end">无</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="694" width="90" height="26" rx="4" fill="#475569"/>
+    <text x="985" y="711" font-size="11" fill="#e2e8f0" text-anchor="middle">GPIO21</text>
+    <rect x="1040" y="694" width="420" height="26" rx="4" fill="#16202b" stroke="#475569" stroke-opacity="0.55"/>
+    <text x="1048" y="711" font-size="10.5" fill="#94a3b8">备用（未接）</text>
+    <text x="1452" y="711" font-size="10.5" fill="#e6edf3" text-anchor="end">无</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="728" width="90" height="26" rx="4" fill="#94a3b8"/>
+    <text x="985" y="745" font-size="11" fill="#0b111a" text-anchor="middle">GPIO20</text>
+    <rect x="1040" y="728" width="420" height="26" rx="4" fill="#1e2632" stroke="#94a3b8" stroke-opacity="0.55"/>
+    <text x="1048" y="745" font-size="10.5" fill="#cbd5e1">原生 USB（OTG 口·不用）</text>
+    <text x="1452" y="745" font-size="10.5" fill="#e6edf3" text-anchor="end">OTG 口·不用</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="762" width="90" height="26" rx="4" fill="#94a3b8"/>
+    <text x="985" y="779" font-size="11" fill="#0b111a" text-anchor="middle">GPIO19</text>
+    <rect x="1040" y="762" width="420" height="26" rx="4" fill="#1e2632" stroke="#94a3b8" stroke-opacity="0.55"/>
+    <text x="1048" y="779" font-size="10.5" fill="#cbd5e1">原生 USB（OTG 口·不用）</text>
+    <text x="1452" y="779" font-size="10.5" fill="#e6edf3" text-anchor="end">OTG 口·不用</text>
+  </g>
+  <g font-weight="600">
+    <rect x="940" y="796" width="90" height="26" rx="4" fill="#64748b"/>
+    <text x="985" y="813" font-size="11" fill="#ffffff" text-anchor="middle">GND</text>
+    <rect x="1040" y="796" width="420" height="26" rx="4" fill="#16202b" stroke="#64748b" stroke-opacity="0.55"/>
+    <text x="1048" y="813" font-size="10.5" fill="#cbd5e1">公共地（全板仅此 1 脚）</text>
+    <text x="1452" y="813" font-size="10.5" fill="#e6edf3" text-anchor="end">公共地</text>
+  </g>
+
+<rect x="24" y="846" width="1452" height="86" rx="8" fill="#111a25" stroke="#1f2f3f"/>
+<text x="40" y="868" font-size="9.5" font-weight="bold" fill="#67e8f9">板间链路（与 05-接线文档 §2.14 一致）</text>
+<text x="40" y="888" font-size="9.5" fill="#cbd5e1">① 副板 GPIO1(TX) → 主板 GPIO20(RX)；副板 GPIO2(RX) ← 主板 GPIO19(TX)；921600 8N1，必须共地。主板 19/20 原为原生 USB，改作 UART 后放弃内置 USB-JTAG。</text>
+<text x="40" y="906" font-size="9.5" fill="#cbd5e1">② 视频不走这根串口：App 直连副板 :81（MJPEG）；串口只传 0xF3 心跳 / 0xF4 端点。③ 副板 40 针里只有右列末脚 1 个 GND，共地线只能从这里引。</text>
+<text x="40" y="924" font-size="9.5" fill="#fca5a5">⚠ 实物 GPIO1/GPIO2 各带板载 LED（丝印 LED TX / LED ON），固件 board_pins.h 仍用它们作 UART（TX=1 / RX=2）；921600 下是否受 LED 负载影响需实测。</text>
+
+<rect x="24" y="942" width="1452" height="84" rx="8" fill="#111a25" stroke="#f472b6" stroke-width="1.2"/>
+<text x="40" y="962" font-size="9.5" font-weight="bold" fill="#f9a8d4">照片与文档/固件不一致处（仅列出，未改固件与文档）</text>
+<text x="40" y="982" font-size="9.5" fill="#cbd5e1">① 摄像头：实物丝印 OV2640，01-硬件配置文档与 board_pins.h 注释写 OV3660；DVP 引脚映射（XCLK15 / SIOD4 / SIOC5 / Y16~18+8~12 / VSYNC6 / HREF7 / PCLK13）逐条一致。</text>
+<text x="40" y="1000" font-size="9.5" fill="#cbd5e1">② 商品图右列把 USB_D− 画在 GPIO20、USB_D+ 画在 GPIO19，与 ESP32-S3 手册（19=D−、20=D+）相反；实物板只有编号丝印，本图按编号。</text>
+<text x="40" y="1018" font-size="9.5" fill="#cbd5e1">③ 丝印 CAM_VYSNC 是 VSYNC 的拼写（GPIO6），固件 CAM_PIN_VSYNC=6 正确；GPIO46 丝印为 LOG。</text>
+</svg>

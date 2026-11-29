@@ -1,35 +1,31 @@
 /*
  * main.cpp —— JiangLing AI 程序入口（V1.10 帧协议）
  *
- * 职责：
- *   setup() 只运行一次，完成串口、屏幕、字库、WiFi、音频与录音缓冲初始化；
- *   loop() 每轮先给音频喂一小块数据（非阻塞），再以约 10 ms 间隔轮询
- *   WiFi / RuntimeCmd / 语音 / 屏幕，让 CMD/ACK/LOG 与 DAT 遥测都通过 millis() 调度。
+ * 只做编排：串口/日志 → 屏幕（主板，TFT_ENABLE 门控）→ 通信 → 运动 → 传感器
+ * → 音频 → 语音通道 → AI 链路。各层内部细节由各自的 Manager 负责：
+ *   comm/CommManager      远程通信（wifi / cmd / dat / log / peer / voice）
+ *   motion/MotionManager  运动统筹（电机驱动 Motor + 舵机控制 ServoControl）
+ *   audio/AudioManager    音频内务（麦克风 Mic + 音响 Speaker 底层）
+ *   ai/AiManager          语音 / AI 总类：音频启停编排 + AI 会话
  *
- * 协作：
- *   main/wife/Wifi.h 是唯一通道（UDP 8081 收 CMD、TCP 8080 回 ACK/LOG/DAT）；
- *   main/runtime/RuntimeCmd.h 执行运行期与初始化命令并调度 DAT；
- *   main/Log.h 只负责日志码入队，出队与出口都在 WiFi 模块内完成；
- *   main/screen/TFT.h 只负责把命令码/数值画到屏幕（重绘有节流）；
- *   audio/Speaker.h 只负责把 PCM 送进 I2S 出声（CMD_AUDIO_TEST 也走它），
- *   audio/Mic.h 负责采集，audio/Record.h 负责 CMD_RECORD 的录音与录完自动回放。
- *   上电不主动出声：没有任何开机提示音，需要试听时由 App 发 CMD_AUDIO_TEST。
+ * 分工红线：命令的执行结果一律走 dat（comm/dat），异常状况一律走 log（comm/log）。
  */
 #include <Arduino.h>
 // 双引号通常用于项目自己的头文件；尖括号用于 Arduino/库提供的头文件。
-#include "base/m.h"
+#include "config/Pin.h"
 #include "ai/AiConfig.h"
+#include "ai/AiManager.h"
+#include "comm/CommManager.h"
+#include "comm/log/Log.h"
+#include "comm/subBoard/PeerLink.h"
+#include "motion/MotionManager.h"
+#include "sensor/Sensor.h"
+#include "sensor/Ultrasonic.h"
+// 屏幕在主板（11/12/16/17/18/21）：TFT_ENABLE=0（见 config/Pin.h）时不包含 TFT 模块，也不调用它。
+#if TFT_ENABLE
+#include "screen/TFT.h"
 #include "ai/AiLink.h"
-#include "main/audio/Mic.h"
-#include "main/audio/Record.h"
-#include "main/audio/Speaker.h"
-#include "main/runtime/RuntimeCmd.h"
-#include "main/sensor/Sensor.h"
-#include "main/motion/Motor.h"
-#include "main/wife/Wifi.h"
-#include "main/wife/Voice.h"
-#include "base/util/log/Log.h"
-#include "main/screen/TFT.h"
+#endif
 
 using namespace JiangLingProtocol;
 
@@ -44,16 +40,25 @@ void setup() {
   // 与 Log 模块的可选串口开关无关，确保黑屏时也有输出。
   Serial.begin(SERIAL_BAUD_RATE);
   Log.begin(SERIAL_BAUD_RATE);
+
+  // 舵机上电保护：setup 第一件事就把 GPIO13/14 钉在低电平（无脉宽）。
+  // 上电到 setup 之间引脚是高阻，越早拉低，舵机被干扰抽动的窗口越短。
+  ServoControl::parkPins();
+
   delay(300);
   Serial.println();
   Serial.println("[BOOT] 1/5 setup begin");
   JL_LOGI(LOG_MOD_SYSTEM, SYS_LOG_BANNER,
            LOG_SERIAL_TEXT("=== JiangLing AI display demo ==="));
 
-  // 屏幕优先：TFT_eSPI 使用 GPIO9~GPIO14（左侧排针相邻 6 条），与音频 GPIO4~7 不重叠。
+  // 屏幕：6 线全部接主控（SCLK=12 / MOSI=11 / CS=16 / DC=17 / RST=18 / BL=21），
+  // 2026-11-27 方案 A：屏幕六线为 11/12/13/14/9/10（左侧 L15~L20），
+  // 与音频 15~18、左电机 4~7、右电机 1/2/42/41、超声 40/39、测速 38、舵机 48/47 不重叠。
+  // 2026-11-24 定版：屏幕回装主板，TFT_ENABLE=1；副板只做裸板 TX/RX 桥接。
+#if TFT_ENABLE
   Serial.printf("[BOOT] 1/5 TFT pins: SCLK=%d SDA=%d DC=%d RST=%d CS=%d BL=%d\n",
                 PIN_12_TFT_SCLK, PIN_11_TFT_MOSI, PIN_13_TFT_DC,
-                PIN_14_TFT_RST, PIN_10_TFT_CS, PIN_9_TFT_BL);
+                PIN_9_TFT_RST, PIN_14_TFT_CS, PIN_10_TFT_BL);
   Serial.println("[BOOT] 2/5 TFT init start");
   // 屏幕模块内部会初始化硬件、挂载 SPIFFS 并加载专用中文字库。
   // 行为取舍：屏幕失败只降级为「无显示」，网络照常启动，保证还能连上去看日志。
@@ -65,77 +70,48 @@ void setup() {
     TFT.showAiHome();
     Serial.println("[BOOT] 2/5 TFT init OK, UI drawn");
   }
+#else
+  // TFT_ENABLE=0 只是临时降级：屏幕仍接在主板 11/12/16/17/18/21，只是本固件不驱动它。
+  Serial.println("[BOOT] 2/5 TFT disabled (TFT_ENABLE=0, screen wired but not driven)");
+#endif
 
-  // WiFi 是唯一通道：上电默认作 STA 连手机热点（jianglingAPP，常量凭据、不持久化）；
-  // AP 只在连续 3 次退避重连失败后兜底（jianglingAPP / 192.168.4.1）。
-  // 凭据不持久化：App 经 UDP 8081 下发的凭据只存 RAM，0xC8 提交后才换网。
+  // WiFi 是唯一通道：上电默认作 STA 连手机热点；AP 只在连续 3 次退避重连失败后兜底。
+  // 凭据不持久化：App 经 TCP 8080 下发的凭据只存 RAM，0xC8 提交后才换网。
   Serial.println("[BOOT] 3/5 WiFi STA start");
-  if (!Wifi.begin(nullptr, nullptr)) {
+  if (!Comm.begin()) {
     Serial.println("[BOOT] 3/5 WiFi STA start FAIL; local stop logic still runs");
   }
-  // 电机输出层：只把 MotionControl 算好的百分比写到 TB6612（右侧排针的 GPIO1/2/42/41/40/39/38/47）。
-  // 放在 WiFi 之后、命令执行器之前：网络没就绪之前不可能有运动命令；
-  // 且 begin() 自身把 STBY 拉低、PWM 归零，初始化完成前不会有任何输出。
-  Serial.println("[BOOT] 3/5 MOTOR init");
-  Motor::begin();
 
-  // 传感器：电压检测（GPIO8 / ADC1_CH7）与左后轮测速（GPIO15 上升沿中断）。
-  // 只做采样与上报，不参与运动控制；初始化失败也不阻塞其余功能。
+  // 运动层：Motor 先把 STBY 拉低、PWM 归零，舵机（GPIO13/14）一并就绪；
+  // 放在 WiFi 之后、命令执行器之前：网络没就绪之前不可能有运动命令。
+  Serial.println("[BOOT] 3/5 MOTOR init");
+  Motion.begin(millis());
+
+  // 传感器：电压检测（GPIO8 / ADC1_CH7）与单路测速（GPIO15，只观测）。
+  // 只做采样与上报（观测），不参与运动控制；初始化失败也不阻塞其余功能。
   Serial.println("[BOOT] SENSOR init");
   Sensor::begin();
+  // 扩展外设：超声波（9/10）/ 副板链路，各自受编译开关门控（默认 0 = 未接线）。
+  Ultrasonic::begin();
+  PeerLink::begin();
 
-  // 命令执行器：注册 Cmd 的 ActionHandler，只被 WiFi 通道回调。
-  Runtime.begin();
+  // 命令执行链：注册 Cmd 的 ActionHandler（运动回调由 Motion.begin() 注册）。
+  Comm.beginPipeline();
   appReady = true;
 
-  // 音频放在屏幕之后：即使 I2S 初始化失败或卡住，也不会影响已经点亮的 UI。
-  // 失败只记录日志并继续运行，不重启、不回退前面的初始化。
+  // 音频 + AI 统一由 AiManager 拉起：先音频底层（音响 → 麦克风 → 采集泵），再 AI 链路。
+  // 音频失败只记录日志并继续运行，不重启、不回退前面的初始化。
   Serial.println("[BOOT] 4/5 AUDIO init start");
-  // 喇叭与麦克风共用一个全双工 I2S 总线（AudioBus）：任何一路失败都退掉喇叭引用，
-  // 不留半开总线。失败只降级，不重启，也不影响已点亮的 UI 与网络。
-  const bool speakerReady = Speaker::begin();
-  const bool micReady = speakerReady ? Mic::begin() : false;
-  if (!micReady && speakerReady) {
-    Speaker::end();
-  }
-  if (!speakerReady) {
-    Serial.println("[BOOT] 4/5 AUDIO init FAIL: code=1 (I2S/功放)");
-    JL_LOGE(LOG_MOD_AUDIO, AUDIO_LOG_I2S_FAIL,
-              LOG_SERIAL_TEXT("AUDIO init failed: I2S/amplifier"));
-  } else if (!micReady) {
-    Serial.println("[BOOT] 4/5 AUDIO init FAIL: code=2 (麦克风)");
-    JL_LOGE(LOG_MOD_AUDIO, AUDIO_LOG_MIC_FAIL,
-              LOG_SERIAL_TEXT("AUDIO init failed: microphone"));
-  } else {
-    Serial.println("[BOOT] 4/5 AUDIO init OK");
-  }
-
-  // 录音缓冲：优先 PSRAM，失败退回内部 RAM 并收紧可录秒数；失败只影响录音。
-  Serial.printf("[BOOT] 4/5 PSRAM: size=%u B, free=%u B\n",
-                static_cast<unsigned int>(ESP.getPsramSize()),
-                static_cast<unsigned int>(ESP.getFreePsram()));
-  if (Record::begin()) {
-    Serial.printf("[BOOT] 4/5 RECORD buffer OK, max=%u s\n",
-                  static_cast<unsigned int>(Record::maxSeconds()));
-  } else {
-    Serial.println("[BOOT] 4/5 RECORD buffer FAIL (CMD_RECORD will answer CANNOT)");
-    JL_LOGE(LOG_MOD_RECORD, REC_LOG_BUFFER_ALLOC_FAIL,
-              LOG_SERIAL_TEXT("RECORD buffer allocation failed"));
-  }
+  Ai.begin();
 
   // 语音轻量帧通道：独立 UDP 8888，与 ctrl 的 TCP 8080 互不相干。
-  // WiFi 尚未就绪时 bind 失败也无妨，Voice::update() 会按 500 ms 重试。
   Serial.println("[BOOT] 5/5 VOICE udp start");
-  Voice::begin();
+  Comm.beginVoice();
 
   // 上电刻意不出声：不排队任何提示音/测试音，需要试听由 App 发 CMD_AUDIO_TEST。
   Serial.println("[BOOT] 5/5 ready");
   JL_LOGI(LOG_MOD_SYSTEM, SYS_LOG_READY,
            LOG_SERIAL_TEXT("Display ready. Waiting for WiFi commands."));
-
-  // AI 握手链路：独立任务里连 WiFi → OTA → WSS，不阻塞上面的 TFT/音频。
-  // 未填 WiFi 凭据时只打印提示并跳过，其余功能照常运行。
-  AiLink::begin();
 }
 
 void loop() {
@@ -146,21 +122,26 @@ void loop() {
     return;
   }
 
-  // Arduino 框架会不断重复调用 loop()，适合处理持续到来的事件。
-  // 录音/回放状态机每轮只推进一小块，全程非阻塞。
-  Record::update();
+  // 语音 / AI：音频状态机（录音 / 回放 / 采集泵）由 AiManager 每轮推进，全程非阻塞。
+  Ai.update();
 
-  // 命令执行器：运动/云台超时自停 + 0xC8 换网推进 + DAT 调度。
-  Runtime.update();
-
-  // WiFi 主通道：先收 UDP 8081 命令，再用 TCP 8080 回 ACK/LOG/DAT。
-  Wifi.update();
-
-  // 语音通道：UDP 8888 收包、20 ms 读麦泵、抖动缓冲播放与会话状态机。
-  Voice::update();
+  // 通信：命令执行与 DAT 调度 → WiFi 收发 → 语音通道。
+  Comm.update();
 
   // 屏幕：按 250 ms 节流把最新命令刷到命令区，避免每条命令都整块重绘。
+#if TFT_ENABLE
+  // 底部 AI 回复行（2026-11-26）：固件目前只有语音通道、没有 AI 文本通道，
+  // 因此这一行显示会话状态词（待机 / 聆听 / 播报 / 离线），状态变化才重绘。
+  {
+    static AiLink::SessionState lastAiState = AiLink::SessionState::Offline;
+    const AiLink::SessionState aiState = AiLink::state();
+    if (aiState != lastAiState) {
+      lastAiState = aiState;
+      TFT.showAiReply(String("AI：") + AiLink::stateName(aiState));
+    }
+  }
   TFT.update();
+#endif
 
   // 稍作等待，避免循环无间隔运行而占满 CPU。
   delay(10);

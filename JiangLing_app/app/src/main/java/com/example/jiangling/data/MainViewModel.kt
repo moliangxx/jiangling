@@ -1,17 +1,24 @@
-package com.example.jiangling.data
+﻿package com.example.jiangling.data
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jiangling.data.command.Command
 import com.example.jiangling.data.command.CommandRepository
 import com.example.jiangling.data.log.Log
 import com.example.jiangling.data.log.LogRepository
-import com.example.jiangling.net.BoardDiscovery
-import com.example.jiangling.net.WifiLink
+import com.example.jiangling.data.log.WireLog
+import com.example.jiangling.data.photo.Photo
+import com.example.jiangling.data.photo.PhotoStore
+import com.example.jiangling.wifi.BoardDiscovery
+import com.example.jiangling.wifi.LinkState
+import com.example.jiangling.wifi.PeerDiscovery
+import com.example.jiangling.wifi.WifiManager
 import com.example.jiangling.util.M
 import com.example.jiangling.util.U
 import com.example.jiangling.voice.VoiceCallManager
+import com.example.jiangling.voice.VoiceMode
 import com.example.jiangling.voice.VoiceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +33,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * ======================================================================
@@ -33,29 +41,29 @@ import kotlinx.coroutines.launch
  * ======================================================================
  *
  *  【职责】
- *    1) WiFi 通道状态（UDP 8081 + TCP 8080）；
+ *    1) WiFi 通道状态（唯一 TCP 8080 长连接，收发同一条）；
  *    2) 命令、日志的只读查询（页面筛选、排序、删除）；
- *    3) 把 [BleDataViewModel] 的遥测数据拼进唯一的 [status] 流，供页面直接展示。
+ *    3) 把 [DeviceDataCenter] 的遥测数据拼进唯一的 [status] 流，供页面直接展示。
  *
  *  【不负责】（已拆走）
- *    - 帧解析与分发 → WifiLink.onFrame + BleDataViewModel
- *    - 实体组装、入库、ACK 匹配、去重、日志等级判定 → BleDataViewModel
+ *    - 帧解析与分发 → WifiManager.onFrame + DeviceDataCenter
+ *    - 实体组装、入库、回执匹配、去重、日志等级判定 → DeviceDataCenter
  *    - 字节 ⇄ 帧编解码 → FrameCodec
  *
- *  【通道】App 只有 WiFi 一条通道：WiFi READY（UDP 已开 + TCP 8080 回程已连）
+ *  【通道】App 只有 WiFi 一条通道：WiFi READY（TCP 8080 已连，命令与回程同一条连接）
  *          才允许下发命令；断开即暂停，不回落任何其他链路。
  */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ======================================================================
-    //  只读查询用的仓库（写库全部在 BleDataViewModel）
+    //  只读查询用的仓库（写库全部在 DeviceDataCenter）
     // ======================================================================
     private val database = AppDatabase.getInstance(app)
     private val logRepository = LogRepository(database.logDao())
     private val commandRepository = CommandRepository(database.commandDao())
 
-    /** 数据层 ViewModel：唯一处理帧、入库、ACK 匹配的地方 */
-    private val data = BleDataViewModel(app)
+    /** 数据层 ViewModel：唯一处理帧、入库、回执匹配的地方 */
+    private val data = DeviceDataCenter(app)
 
     // ----------------------------------------------------------------------
     //  日志查询（默认起点由本类初始化给定，WiFi 首次连上时可覆盖一次）
@@ -172,22 +180,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ======================================================================
 
     /** 命令通道状态源：READY 才允许下发（也是 UI「已连接」的唯一依据） */
-    private val _wifiState = MutableStateFlow(WifiLink.State.IDLE)
+    private val _wifiState = MutableStateFlow(LinkState.IDLE)
 
     /**
-     * UI 看到的小车状态 = 通道字段（本类维护）+ 遥测字段（[BleDataViewModel] 的 DAT 帧）。
+     * UI 看到的小车状态 = 通道字段（本类维护）+ 遥测字段（[DeviceDataCenter] 的 DAT 帧）。
      *
-     * `connected` 现在只表示 WiFi 命令通道 READY，不再有蓝牙链路含义。
+     * `connected` 只表示 WiFi 命令通道 READY。
      */
     val status: StateFlow<CarStatus> = combine(_wifiState, data.carStatus) { wifiState, telemetry ->
-        val ready = wifiState == WifiLink.State.READY
+        val ready = wifiState == LinkState.READY
         telemetry.copy(
             connected = ready,
             runStatus = when (wifiState) {
-                WifiLink.State.READY -> "已连接"
-                WifiLink.State.CONNECTING -> "连接中"
-                WifiLink.State.DOWN -> "已断开"
-                WifiLink.State.IDLE -> "未连接"
+                LinkState.READY -> "已连接"
+                LinkState.CONNECTING -> "连接中"
+                LinkState.DOWN -> "已断开"
+                LinkState.IDLE -> "未连接"
             }
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, CarStatus())
@@ -198,15 +206,94 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     val deviceInfo: StateFlow<DeviceInfo?> get() = data.deviceInfo
 
+    /** 拍照结果（0x93）：一次拍照一条；成功后 UI 直连副板拉原图。 */
+    val photoResult: StateFlow<DeviceDataCenter.PhotoResult?> get() = data.photoResult
+
+    fun consumePhotoResult() = data.consumePhotoResult()
+
+    // ----------------------------------------------------------------------
+    //  相册（2026-11-28）：照片落盘 filesDir/photos + Room 存元数据
+    // ----------------------------------------------------------------------
+
+    private val photoDao = database.photoDao()
+
+    /** 相册列表（新拍的在最前）；首页角标与全屏相册共用 */
+    val photos: StateFlow<List<Photo>> = photoDao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 是否正在拍照（按钮防抖用） */
+    private val _photoBusy = MutableStateFlow(false)
+    val photoBusy: StateFlow<Boolean> = _photoBusy.asStateFlow()
+
+    /**
+     * 拍照按钮入口（2026-11-28 改为「副板直连优先」，修「视频通却说副板离线」）：
+     *
+     * 1) 已知副板视频端点时，直接 `GET http://<ip>:<port>/jpg` 取一张 JPEG ——
+     *    与视频同一条 WiFi 直连链路，**不经过板间 UART**，所以不再受心跳/0xF1 影响；
+     *    成功后落盘 + 入相册库。
+     * 2) 没有端点（视频未连）才回退 0xCC 由主板转发，照片仍走 `/photo/<id>`。
+     */
+    fun capturePhoto(): Boolean {
+        val url = status.value.videoStreamUrl?.replace("/stream", "/jpg")
+        if (url == null) {
+            val ok = sendCommand(M.CMD_PHOTO)
+            if (ok) U.s("拍照指令已发送")
+            return ok
+        }
+        if (_photoBusy.value) {
+            U.s("正在拍照，请稍候")
+            return false
+        }
+        viewModelScope.launch {
+            _photoBusy.value = true
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 3_000
+                    conn.readTimeout = 8_000
+                    conn.requestMethod = "GET"
+                    conn.inputStream.use { it.readBytes() }.also { conn.disconnect() }
+                }.getOrNull()
+            }
+            val saved = bytes?.let { PhotoStore.save(getApplication<Application>(), it) }
+            if (saved != null) {
+                photoDao.insert(saved)
+                _message.value = "照片已保存到相册"
+                U.s("照片已保存到相册")
+            } else {
+                _message.value = "拍照失败：副板无响应"
+                U.s("拍照失败：副板无响应")
+            }
+            _photoBusy.value = false
+        }
+        return true
+    }
+
+    /** 长按拍照按钮：0xCD 查询最近一次拍照结果（在途/成功元数据/失败原因）。 */
+    fun queryPhotoStatus(): Boolean {
+        if (!canSendCommand()) {
+            _message.value = "WiFi 未连接，命令已暂停"
+            U.s("WiFi 未连接，命令已暂停")
+            return false
+        }
+        val seq = data.queryPhotoStatus()
+        if (seq == null) {
+            _message.value = "拍照状态查询发送失败"
+            return false
+        }
+        U.s("已查询拍照状态")
+        return true
+    }
+
     /** 通用错误/提示消息（通过 U.s Snackbar + U.t Toast 弹出） */
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
     // ======================================================================
-    //  命令通道：只有 WiFi（UDP 8081 下行 + TCP 8080 回程）
+    //  命令通道：只有 WiFi（唯一 TCP 8080 长连接，下行/回程同一条）
     //
     //  【判定规则】（界面上必须显示，不允许静默切换）
-    //    WiFi READY（UDP 已开 + TCP 8080 回程已连）→「WiFi 已连接」
+    //    WiFi READY（TCP 8080 已连，命令与回程同一条连接）→「WiFi 已连接」
     //    其余                                       →「未连接」，命令一律暂停
     // ======================================================================
 
@@ -217,25 +304,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 当前命令通道（两态，UI 直接显示） */
     val commandChannel: StateFlow<CommandChannel> = _wifiState
-        .map { if (it == WifiLink.State.READY) CommandChannel.WIFI else CommandChannel.NONE }
+        .map { if (it == LinkState.READY) CommandChannel.WIFI else CommandChannel.NONE }
         .stateIn(viewModelScope, SharingStarted.Eagerly, CommandChannel.NONE)
 
     /**
      * 主板地址（App 尝试建链的目标）：
      * ① 板子广播 `0x87`（UDP 8082，最快，推荐来源）；
      * ② TCP 上收到的 `0x87`（权威来源，与广播同值）；
-     * ③ 用户手填（10 s 没广播时的兜底）；
-     * ④ 临时 AP 期间才用预期网关 `192.168.4.1`。
+     * ③ 用户手填（10 s 没广播时的兜底）。
      *
      * 常态下**不再无条件拿 `192.168.4.1` 试连**——那不是热点里的地址，只会一直连不上。
+     * 2026-11-28 配网（`0xC4~0xC9`）废弃后，也不再有「临时 AP 期间用预期网关」这一路来源。
      */
     private val _boardIp = MutableStateFlow<String?>(null)
     val boardIp: StateFlow<String?> = _boardIp.asStateFlow()
 
     /** 上一次 WiFi 状态：只在上线/掉线翻转时提示，重试过程不刷屏 */
-    private var lastWifiState = WifiLink.State.IDLE
+    private var lastWifiState = LinkState.IDLE
 
-    private val wifi = WifiLink(
+    private val wifi = WifiManager(
         scope = viewModelScope,
         onFrame = { frame -> data.onExternalFrame(frame) },
         onState = { state, reason -> onWifiStateChanged(state, reason) }
@@ -245,70 +332,165 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * 板子地址广播监听（UDP 8082）：随 ViewModel 常驻，切后台不停。
      *
      * 收到合法广播（已由 [BoardDiscovery] 做来源校验与同 IP 2 s 去重）就更新 [boardIp]，
-     * 由下面的地址汇总任务重建 UDP 8081 / TCP 8080 通道。
+     * 由下面的地址汇总任务重建唯一 TCP 长连接。
      */
     private val discovery = BoardDiscovery(viewModelScope) { ip -> _boardIp.value = ip }
 
-    private fun onWifiStateChanged(state: WifiLink.State, reason: String) {
+    /**
+     * 副板视频端点发现（UDP 8083）：副板自己广播 `ip:port`，App 常驻监听。
+     *
+     * 这是 0x88 恒 `state=0`（板间串口编译期关闭）时的全自动兜底，
+     * 不需要手填地址；0x88 一旦给出 `state=1`，数据层优先采用 0x88。
+     */
+    private val peerDiscovery = PeerDiscovery(
+        scope = viewModelScope,
+        onEndpoint = { ip, port, mac, _ -> data.onPeerEndpoint(ip, port, mac) },
+        onLost = { data.onPeerEndpointLost() }
+    )
+
+    private fun onWifiStateChanged(state: LinkState, reason: String) {
         _wifiState.value = state
+        // 非 READY 即视为一段会话结束：清掉事件型 DAT（副板地址 / 设备码），
+        // 等新会话握手后由主板重推，避免界面拿着上一条连接的旧地址。
+        if (state != LinkState.READY) {
+            data.resetLinkScoped()
+        }
         when {
-            state == WifiLink.State.READY && lastWifiState != WifiLink.State.READY -> {
-                // WiFi 会话握手：UDP 8081 首帧必须是 `0xC0`（SEQ=0），见 命令.md `0xC0` 行
-                sendWifiSessionInit()
-                _message.value = "命令通道：WiFi 已连接（${boardIp.value ?: "已连接"}）"
+            state == LinkState.READY && lastWifiState != LinkState.READY -> {
+                // 会话握手：只在手机首次连接该设备时发 `0xC0`，重连不重发（总览.md §2.6）。
+                maybeHandshakeOnReady()
+                _message.value = "命令通道：WiFi 已连接（${boardIp.value ?: "已连接"}），正在建立会话"
             }
 
             // 运行期只有 WiFi 一条通道：断开就暂停下发，不假装还有兜底
-            state == WifiLink.State.DOWN && lastWifiState == WifiLink.State.READY -> {
-                if (apSwitchPending) {
-                    apSwitchSawDown = true
-                    _message.value = "板子正在临时开 AP（换网用），连接断开属正常；请把手机连到它的临时热点 $HOTSPOT_SSID"
-                } else {
-                    _message.value = "WiFi 断开（$reason），命令已暂停，正在自动重连"
-                }
+            state == LinkState.DOWN && lastWifiState == LinkState.READY -> {
+                handshakeJob?.cancel()
+                _sessionState.value = "会话握手：连接断开，等待重连"
+                _message.value = "WiFi 断开（$reason），命令已暂停，正在自动重连"
             }
         }
         lastWifiState = state
     }
 
     /**
-     * WiFi 会话握手：直接用 `SEQ=0` 编一帧 `0xC0` 发出。
-     *
-     * 不占用 [BleDataViewModel] 的命令 SEQ 计数器、不建数据库记录——
-     * 它只是会话建立帧，不是用户命令。
+     * 会话握手状态（调试页可见）。成功 / 重试 / 失败都会写在这里，不允许静默。
      */
-    private fun sendWifiSessionInit() {
-        val frame = wifi.encodeCommandFrame(
-            M.CMD_SESSION_INIT,
-            M.cmdPayload(M.CMD_SESSION_INIT, 0),
-            M.SEQ_INIT
-        ) ?: return
-        wifi.send(frame)
+    private val _sessionState = MutableStateFlow("会话握手：未开始")
+    val sessionState: StateFlow<String> = _sessionState.asStateFlow()
+
+    private var handshakeJob: Job? = null
+
+    /** 握手最多发 3 次 0xC0（每次等 1 s 回执） */
+    private val handshakeMaxAttempts = 3
+    private val handshakeAckTimeoutMs = 1_000L
+
+    /**
+     * 会话握手：发 `0xC0`（SEQ=0），1 s 内没收到 `DAT_ACK(cmdType=0xC0)` 就重发。
+     *
+     * 【为什么必须重发】固件对未握手会话只放行 `CMD_STOP`，其余命令整条丢弃；
+     * 旧实现只在 READY 时发一次、且走无重传的 UDP，丢一帧就永久退化成"推什么都是停止"。
+     *
+     * 【协议 22 判定】不再有 `ACK_SESSION_INIT`：
+     * `0x8E(cmdType=0xC0, reason=0)` 即握手成功；reason 非 0 为失败（1 未握手 / 2 参数非法 /
+     * 3 未登记 / 4 本机型不支持 / 5 忙）。
+     */
+    /**
+     * 是否首次连接该设备：本地是否已记录它的 deviceId（`0x8B` 的小写冒号 MAC）。
+     *
+     * 首次 → 发 `0xC0`（协议版本闸门，同时是一次性设备信息拉取的时机）；
+     * 重连 → **不发**（`总览.md` §2.6：网络地址随重连变化，初始化命令不负责地址同步，
+     * 设备侧广播期会主动推新地址）。板子重启过导致真的没握手时，收到 `0x8E reason=1` 补发一次。
+     */
+    private fun maybeHandshakeOnReady() {
+        // 新链路 = 新会话：命令/DAT/LOG 队列与序号全部清零（2026-11-26 重连规则「直接丢弃」），
+        // 缓存的业务数据（carStatus / deviceInfo）保留不动。
+        data.resetForNewLink()
+        // 2026-11-26 修正：原逻辑「已记录设备码就跳过 0xC0」只对“板子没重启、只是换 IP”成立。
+        // 固件的会话标志只存在 RAM，板子一旦重启（刷机/断电）就回到未握手状态；
+        // 此时 App 跳过 0xC0，固件会把 0xEB/0xEC 等动作命令**整条丢弃**，只剩 0xE0 急停能执行，
+        // 现场表现就是“发什么都是停止”。会话状态 App 无法远程确认，因此每次新 TCP 连接都重发 0xC0
+        // （旧描述见总览 §2.6；0xC0 是幂等的，重复发送只多一帧）。
+        startSessionHandshake()
+    }
+
+    /** 记住本次连接的设备码；换板子（不同 MAC）时按「首次连接」重新握手 */
+    private fun rememberDeviceId(id: String) {
+        if (id.isBlank()) return
+        if (deviceHistoryPrefs.getString(KEY_KNOWN_DEVICE_ID, null) == id) return
+        deviceHistoryPrefs.edit().putString(KEY_KNOWN_DEVICE_ID, id).apply()
+        WireLog.log("DEVICE 记录设备码=$id（下次重连不再发 0xC0）")
+    }
+
+    private fun startSessionHandshake() {
+        handshakeJob?.cancel()
+        handshakeJob = viewModelScope.launch {
+            data.resetSessionAck()
+            for (attempt in 1..handshakeMaxAttempts) {
+                if (_wifiState.value != LinkState.READY) {
+                    _sessionState.value = "会话握手：连接已断开，等待重连"
+                    WireLog.log("HANDSHAKE ABORT 连接已断开")
+                    return@launch
+                }
+                // 走 DeviceDataCenter 的出口，保证 0xC0 也进命令记录（TYPE 0xC0 + 版本载荷）
+                val sent = data.sendSessionInit()
+                if (!sent) {
+                    _sessionState.value = "会话握手：0xC0 发送失败"
+                    WireLog.log("HANDSHAKE FAIL 0xC0 未发出")
+                    _message.value = "会话握手失败：0xC0 没发出去，运动命令会被固件丢弃"
+                    return@launch
+                }
+                WireLog.log("HANDSHAKE TX 0xC0 第 $attempt 次，等待 0x8E ${handshakeAckTimeoutMs}ms")
+                _sessionState.value = "会话握手：第 $attempt 次已发，等待回执"
+
+                val deadline = System.currentTimeMillis() + handshakeAckTimeoutMs
+                while (System.currentTimeMillis() < deadline) {
+                    val reason = data.sessionAck.value
+                    if (reason != null) {
+                        val reasonText = M.ackReasonName(reason)
+                        if (reason == 0) {
+                            WireLog.log("HANDSHAKE OK 0x8E reason=0")
+                            _sessionState.value = "会话握手：成功（已收到）"
+                        } else {
+                            WireLog.log("HANDSHAKE FAIL 0x8E reason=$reason")
+                            _sessionState.value =
+                                "会话握手失败：$reasonText，运动命令会被丢弃"
+                            _message.value = "会话握手失败：$reasonText（协议版本不匹配时请同步固件）"
+                        }
+                        return@launch
+                    }
+                    delay(50)
+                }
+                WireLog.log("HANDSHAKE TIMEOUT 第 $attempt 次无 0x8E")
+            }
+            _sessionState.value = "会话握手失败：$handshakeMaxAttempts 次无回执，推轮盘只会发停止"
+            _message.value = "会话握手失败：0xC0 无回执（0x8E）。固件会丢弃所有运动命令，只放行停止"
+            WireLog.log("HANDSHAKE FAIL $handshakeMaxAttempts 次无 0x8E")
+        }
     }
 
     /**
      * 是否有可用命令通道。
      *
-     * **只认 WiFi**（READY = UDP 8081 已开 + TCP 8080 回程已连）。
+     * **只认 WiFi**（READY = 唯一 TCP 8080 长连接已建立）。
      */
-    fun canSendCommand(): Boolean = _wifiState.value == WifiLink.State.READY
+    fun canSendCommand(): Boolean = _wifiState.value == LinkState.READY
 
     /**
-     * 最近一条 ACK（调试页「发送命令」卡片下方就地展示回执用）。
+     * 最近一条命令回执（`0x8E` 收到与否 / `0x8F` 执行结果），调试页就地展示。
      *
-     * 只是转发 [BleDataViewModel.ackEvents]，不额外维护第二份状态。
+     * 只是转发 [DeviceDataCenter.replyEvents]，不额外维护第二份状态。
      */
-    val lastAck = data.ackEvents
+    val lastAck = data.replyEvents
 
     // ======================================================================
-    //  命令发送（薄封装：真正的发送 + 入库 + 等 ACK 都在 BleDataViewModel）
+    //  命令发送（薄封装：真正的发送 + 入库 + 等回执都在 DeviceDataCenter）
     // ======================================================================
 
     /**
      * 发送命令。
      *
      * 本类只做"有没有连接"的判断和界面提示；
-     * 发帧、建命令记录、记录当前等 ACK 的 SEQ 都由 [BleDataViewModel] 完成。
+     * 发帧、建命令记录、记录当前等回执的 SEQ 都由 [DeviceDataCenter] 完成。
      *
      * @param kindType CMD 的 KIND_TYPE（见 M.kt 的 CMD_* 常量）
      * @param param 命令参数（V1.8 分三类）：
@@ -332,35 +514,56 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * 命令路由：只有 WiFi 一条出口。
      *
-     * 所有命令（含 `0xC0` 会话握手与 `0xC4`~`0xCA` 初始化/配网）都走 UDP 8081；
+     * 所有命令（含 `0xC0` 会话握手、`0xCE/0xCF/0xD5` 板子 WiFi 列表读写）都走唯一的 TCP 8080 长连接；
      * 未 READY 时直接返回 false，由上层提示暂停。
+     * （`0xC4~0xCA` 配网命令 2026-11-28 已废弃，App 不再发送。）
      */
     private fun routeCommand(kindType: Int, payload: ByteArray, seq: Byte): Boolean =
         sendViaWifi(kindType, payload, seq)
 
-    /** WiFi 出口：帧字节由 [WifiLink.encodeCommandFrame] 生成 */
+    /** WiFi 出口：帧由管理者（[WifiManager]）内部用帧类编码，调用方只交结构化参数 */
     private fun sendViaWifi(kindType: Int, payload: ByteArray, seq: Byte): Boolean {
-        if (_wifiState.value != WifiLink.State.READY) return false
-        val frame = wifi.encodeCommandFrame(kindType, payload, seq) ?: return false
-        return wifi.send(frame)
+        if (_wifiState.value != LinkState.READY) return false
+        return wifi.sendCommand(kindType, payload, seq)
     }
 
     /**
      * 运动矢量（`0xEB`）流式帧：`drive`/`turn` 各 `-100`~`+100`，**`turn` 正 = 左转**。
      *
-     * 200ms 节拍调用，失败不弹提示（避免断连时每 200ms 刷一次 Toast）。
+     * 40 ms 节拍调用，失败不弹提示（避免断连时每 40 ms 刷一次 Toast）。
      */
-    fun sendMoveVector(drive: Int, turn: Int): Boolean =
-        canSendCommand() && data.sendMoveVector(drive, turn)
+    /** 移动（0xEB CMD_MOVE）：`forward` 正=前进，`turn` 正=左转；线上由 CommandBuilder 转偏置 128。 */
+    fun sendMove(forward: Int, turn: Int): Boolean =
+        canSendCommand() && data.sendMove(forward, turn)
 
     /** 云台矢量（`0xEC`）流式帧：`pan` 正 = 右、`tilt` 正 = 上；与移动独立 */
     fun sendGimbalVector(pan: Int, tilt: Int): Boolean =
         canSendCommand() && data.sendGimbalVector(pan, tilt)
 
     /**
+     * 云台俯仰绝对角（`0xE5 CMD_PITCH`）：四向键每次 ±1°。
+     * 调试阶段不用 0xEC 连续矢量，改用绝对角，便于逐度确认俯仰舵机行程。
+     *
+     * 载荷是 0~255 的原始值，固件按 `raw × 180 / 255` 换算成角度（ServoControl::setPitchRaw），
+     * 所以这里必须把「度」换算成 raw，否则按 180 发会被固件当成 127°。
+     */
+    fun sendGimbalTilt(deg: Int): Boolean =
+        canSendCommand() && sendCommand(M.CMD_PITCH, degToServoRaw(deg))
+
+    /** 云台水平绝对角（`0xE6 CMD_YAW`）：四向键每次 ±1°，同样是 0~180° → raw 换算。 */
+    fun sendGimbalPan(deg: Int): Boolean =
+        canSendCommand() && sendCommand(M.CMD_YAW, degToServoRaw(deg))
+
+    /** 角度(0~180) → 舵机 raw(0~255)，四舍五入，与固件 pitchRaw()/yawRaw() 同口径。 */
+    private fun degToServoRaw(deg: Int): Int {
+        val clamped = deg.coerceIn(0, 180)
+        return (clamped * 255 + 90) / 180
+    }
+
+    /**
      * 流式命令（轮盘/云台）发不出去时的可见反馈。
      *
-     * 5 Hz 下不能每帧都弹，3 秒内只提示一次；上机时看到这条就说明链路没通或队列满了，
+     * 25 Hz 下不能每帧都弹，3 秒内只提示一次；上机时看到这条就说明链路没通或队列满了，
      * 不是「拖了没反应」。
      */
     fun notifyCommandDropped() {
@@ -377,17 +580,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** 最近一次「命令未发出」提示时刻，用于节流 */
     private var lastDropNoticeAt = 0L
 
-    /**
-     * WiFi 配置（`0xC4~0xC7`）转发：先做连接判断，再由 [BleDataViewModel] 组 PAYLOAD 发送。
-     * 凭据是变长结构（`[ssidLen][SSID][密码]`），不走通用 int 参数入口。
-     */
-    fun sendWifiMode(mode: Int): Boolean = sendWifi { data.sendWifiMode(mode) }
+    // ---- 板子保存的 WiFi（2026-11-28）：查看 / 添加 / 删除 ----
+    // 只读写板子的存储，不做任何「配网下发」；结果看 wifiList / cmdReply。
+    // 2026-11-28 起 `0xC4/0xC5/0xC6/0xC8/0xC9` 配网命令在固件侧已整组废弃，App 不再发送；
+    // `0xCA` 固件仍保留（清存储到出厂默认并重启），但 App 已无入口。
 
-    fun sendWifiStaConfig(ssid: String, password: String): Boolean =
-        sendWifi { data.sendWifiStaConfig(ssid, password) }
+    /** 板子保存的 WiFi 列表（`0x96`，每帧一条，按槽号累积） */
+    val wifiList: StateFlow<List<DeviceDataCenter.SavedWifi>> get() = data.wifiList
 
-    fun sendWifiApConfig(ssid: String, password: String): Boolean =
-        sendWifi { data.sendWifiApConfig(ssid, password) }
+    /** 命令简单回复（`0x9F`，[seq][result]）；只回结果码，原因看日志 */
+    val cmdReply: StateFlow<DeviceDataCenter.CmdReply?> get() = data.cmdReply
+
+    /** 查看板子保存的 WiFi（`0xCE`） */
+    fun requestWifiList(): Boolean = sendWifi { data.requestWifiList() }
+
+    /** 给板子添加一条 WiFi（`0xCF`）：只写存储，不立即换网 */
+    fun addSavedWifi(ssid: String, password: String): Boolean =
+        sendWifi { data.addWifi(ssid, password) }
+
+    /** 删除板子保存的第 [index] 条（`0xD5`）：槽 0 不可删，板子回 result=2 */
+    fun deleteSavedWifi(index: Int): Boolean = sendWifi { data.deleteWifi(index) }
 
     private inline fun sendWifi(block: () -> Byte?): Boolean {
         if (!canSendCommand()) {
@@ -404,52 +616,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ======================================================================
-    //  给板子配网：凭据由 App 记忆，只在下发时提交（不自动补发）
+    //  板子 WiFi（2026-11-28）：配网已整组废弃
     //
-    //  【常态拓扑】手机开热点 `jianglingAPP` / `31957172yz`（2.4GHz），
-    //    板子上电以 STA 连入，App 也连在同一热点，双方同网段走 UDP 8081 / TCP 8080。
-    //    板子**不是**热点；AP 只在连不上默认网络（20 s × 3 + 30 s × 3，约两分钟）或 App 主动换网时短时开启。
-    //    - 手机热点档：固定凭据（系统热点不能指定 SSID/密码，App 只做引导）；
-    //    - 路由器档：用户填 SSID/密码，App 记住后手动下发。
-    //  App → 主板：CMD_WIFI_STA_CONFIG(0xC5) 写凭据 → CMD_INIT_COMMIT(0xC8, STA) 提交；
-    //  主板 → 副板：凭据由主板经串口同步，App 不参与。
+    //  固件侧不再执行 `0xC4`（WiFi 模式）/ `0xC5`（STA 凭据）/ `0xC6`（AP 凭据）/
+    //  `0xC8`（提交初始化）/ `0xC9`（查询初始化状态）；`0xCA`（清数据重启）固件保留但 App 无入口。
+    //  App 侧的配网状态机、凭据记忆与下发入口已全部删除。
+    //
+    //  现在只保留：查看（`0xCE`）/ 添加（`0xCF`）/ 删除（`0xD5`）三个命令，
+    //  凭据由「添加」直接写进板子存储；**板子槽 0 是出厂默认网络 `jianglingApp`，不可删除**。
+    //  默认拓扑不变：手机开热点 `jianglingApp`，板子上电直接用槽 0 连入，App 也连在同一热点。
     // ======================================================================
-
-    /** 配网模式（两者协议侧都是 STA，仅凭据来源不同） */
-    enum class WifiMode { HOTSPOT, ROUTER }
-
-    /** App 侧记忆的一组凭据 */
-    data class WifiCredential(val mode: WifiMode, val ssid: String, val password: String)
-
-    /** 配网流程状态（UI 直接展示） */
-    sealed interface ProvisionState {
-        /** 还没有记忆 / 已清空 */
-        data object Idle : ProvisionState
-
-        /** 凭据 + 提交命令已发出，等主板回执 */
-        data class Sending(val auto: Boolean) : ProvisionState
-
-        /**
-         * 已受理「临时开 AP 换网」（`0xC8=1` 回了 ACK 0），板子正在离开 STA、重起 AP。
-         *
-         * 这段时间链路会**主动断开**，属于正常切换，不能当故障；
-         * AP 就绪后手机需要连到板子的临时热点 `jianglingAPP`，App 用 `0xC9` 探针确认到位。
-         */
-        data object SwitchingToAp : ProvisionState
-
-        /** 主板已受理（ACK 0），正在联网，最多等约 25 秒 */
-        data class WaitingNet(val ssid: String, val auto: Boolean) : ProvisionState
-
-        /** 完成。[toAp] = true 表示这次是「临时开 AP 换网」，板子已重新起好热点 */
-        data class Success(
-            val ssid: String,
-            val auto: Boolean,
-            val toAp: Boolean = false
-        ) : ProvisionState
-
-        /** 失败：原因直接给用户看，页面保留输入可重试 */
-        data class Failed(val reason: String) : ProvisionState
-    }
 
     private val provisionPrefs =
         app.getSharedPreferences("wifi_provision", Application.MODE_PRIVATE)
@@ -498,47 +674,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return parts.all { p -> p.isNotEmpty() && p.length <= 3 && p.all { it.isDigit() } && p.toInt() in 0..255 }
     }
 
-    /** App 记忆的凭据；null = 用户清空过，此后不再自动补发 */
-    private val _credential = MutableStateFlow(loadCredential())
-    val savedCredential: StateFlow<WifiCredential?> = _credential.asStateFlow()
-
-    private val _provisionState = MutableStateFlow<ProvisionState>(ProvisionState.Idle)
-    val provisionState: StateFlow<ProvisionState> = _provisionState.asStateFlow()
-
-    /** 正在等待回执的「提交初始化」SEQ；凭据命令的 ACK 不参与成功判定 */
-    private var commitSeq: Int? = null
-
-    /** 正在等待回执的 `0xC4`（切 AP 预检）SEQ */
-    private var modeSeq: Int? = null
-
-    /** 正在等待回执的 `0xC9`（AP 就绪探针）SEQ */
-    private var probeSeq: Int? = null
-
-    /** 正在等待回执的 `0xCA`（清凭据重启）SEQ */
-    private var factorySeq: Int? = null
-
-    /** 已受理回 AP，正在等板子重起热点（期间断链属正常） */
-    private var apSwitchPending = false
-
-    /** 切 AP 期间是否真的断过链（没断过说明板子还没开始切，不发探针） */
-    private var apSwitchSawDown = false
-
-    /** 回 AP 的受理时刻：切换后短时间内链路可能还 READY，先别急着发探针 */
-    private var apSwitchAtMs = 0L
-    private var probeJob: Job? = null
-    private var probeAttempt = 0
-
-    private var provisioningSsid: String = ""
-    private var provisioningAuto = false
-    private var netPollJob: Job? = null
-
     init {
-        // 唯一命令出口：WiFi（UDP 8081 下行）
+        // 唯一命令出口：WiFi（唯一 TCP 8080 长连接）
         data.transport = { kindType, payload, seq -> routeCommand(kindType, payload, seq) }
-        data.rawTransport = { bytes -> wifi.send(bytes) }
+        data.rawTransport = { bytes -> wifi.sendRaw(bytes) }
+        data.extTransport = { familyId, flags, args, seq ->
+            wifi.sendExtCommand(familyId, flags, args, seq)
+        }
         data.onNotice = { text -> _message.value = text }
+        // 2026-11-28：握手版本不一致 → 直接断开链路（wifi.detach() 关 socket 并进入 IDLE）
+        data.onProtocolMismatch = { wifi.detach() }
 
-        // 地址来源四选一（见 [boardIp]）：广播 > 手填 > 临时 AP 预期网关。
+        // 记住设备码：用于「首次连接才发 0xC0」的判定（总览.md §2.6）
+        viewModelScope.launch {
+            data.carStatus.map { it.deviceId }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect { id -> rememberDeviceId(id) }
+        }
+        // 兜底：板子重启过（会话已失效）时，任何命令都会收到 reason=1，此时补发一次 0xC0
+        viewModelScope.launch {
+            data.replyEvents.filterNotNull().collect { event ->
+                if (event.reason == 1 && handshakeJob?.isActive != true) {
+                    WireLog.log("HANDSHAKE RETRY 收到 reason=1（未握手），补发 0xC0")
+                    startSessionHandshake()
+                }
+            }
+        }
+
+        // 地址来源三选一（见 [boardIp]）：广播 > TCP 上的 0x87 > 手填。
         // TCP 上的 0x87 只用来「抢先知道」——它本身需要地址，通路建好后才有。
         viewModelScope.launch {
             data.carStatus.map { it.boardIp }
@@ -547,18 +711,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .collect { ip -> _boardIp.value = ip }
         }
         viewModelScope.launch {
-            combine(_boardIp, _manualIp, _provisionState) { ip, manual, prov ->
-                ip ?: manual ?: if (
-                    prov is ProvisionState.SwitchingToAp ||
-                    (prov is ProvisionState.Success && prov.toAp)
-                ) M.BOARD_AP_IP else null
-            }
+            combine(_boardIp, _manualIp) { ip, manual -> ip ?: manual }
                 .distinctUntilChanged()
                 .collect { target ->
                     if (target == null) wifi.detach() else wifi.attach(target)
                 }
         }
         discovery.start()
+        peerDiscovery.start()
 
         // WiFi 首次连上时，用该时刻覆盖日志默认查询起点（只改一次）
         viewModelScope.launch {
@@ -569,389 +729,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-
-        // 只认自己发出的这几条命令的回执（0xC4 / 0xC8 / 0xC9 / 0xCA），
-        // 避免和调试页其它命令的 ACK 混淆
-        viewModelScope.launch {
-            data.ackEvents.collect { event ->
-                if (event == null) return@collect
-                val seq = event.seq.toInt()
-                when (seq) {
-                    modeSeq -> handleModeAck(event.status)
-                    commitSeq -> handleCommitAck(event.status)
-                    probeSeq -> handleProbeAck(event.status)
-                    factorySeq -> handleFactoryAck(event.status)
-                }
-            }
-        }
-
-        // 链路重新 READY 时：如果正在等板子回 AP，补一次 0xC9 探针
-        // （切换瞬间的 ACK 3 往往随旧链路一起丢了）
-        viewModelScope.launch {
-            status.map { it.connected }
-                .distinctUntilChanged()
-                .collect { connected ->
-                    if (!connected) {
-                        // 回 AP 期间的断开是主动切换，不取消等待、不报故障
-                        if (!apSwitchPending) {
-                            netPollJob?.cancel()
-                            netPollJob = null
-                            commitSeq = null
-                        }
-                    } else if (apSwitchPending) {
-                        probeApReady()
-                    }
-                }
-        }
-    }
-
-    // ======================================================================
-    //  配网回执处理（三段式：0xC4 → ACK3 → 0xC8 → ACK0 → ACK3）
-    // ======================================================================
-
-    /** `0xC4` 回执：3 = 预检通过，继续发 `0xC8 [1][0]`；5 只表示模式被拒，与凭据无关 */
-    private fun handleModeAck(status: Int) {
-        modeSeq = null
-        if (status != M.ACK_ST_DONE) {
-            failProvision(modeRejectReason(status))
-            return
-        }
-        // 0xC4 只改 RAM，真正切模式靠 0xC8；AP 模式不需要先下发 STA 凭据
-        val seq = data.sendInitCommit(M.WIFI_MODE_AP)
-        if (seq == null) {
-            failProvision("换网命令下发失败，请重试")
-            return
-        }
-        commitSeq = seq.toInt()
-        apSwitchPending = true
-        apSwitchSawDown = false
-        apSwitchAtMs = System.currentTimeMillis()
-        probeAttempt = 0
-        _provisionState.value = ProvisionState.SwitchingToAp
-        _message.value = "板子已受理，正在临时切到 AP（本次连接会断开）"
-    }
-
-    /** `0xC8` 回执：0 = 已受理、开始切模式（不是失败）；3 = 目标网络/AP 已就绪 */
-    private fun handleCommitAck(status: Int) {
-        if (apSwitchPending) {
-            when (status) {
-                M.ACK_ST_RECEIVED -> {
-                    commitSeq = null
-                    apSwitchAtMs = System.currentTimeMillis()
-                    _provisionState.value = ProvisionState.SwitchingToAp
-                    _message.value =
-                        "板子正在离开 STA、重起临时 AP；请把手机连到它的临时热点 ${HOTSPOT_SSID}"
-                }
-                M.ACK_ST_DONE -> finishApSwitch()
-                else -> {
-                    commitSeq = null
-                    apSwitchPending = false
-                    failProvision(commitRejectReason(status, toAp = true))
-                }
-            }
-            return
-        }
-
-        when (status) {
-            M.ACK_ST_RECEIVED ->
-                _provisionState.value = ProvisionState.WaitingNet(provisioningSsid, provisioningAuto)
-
-            M.ACK_ST_DONE -> {
-                // 板子在新网络就绪后才主动回 ACK 3（= 初始化完成）
-                commitSeq = null
-                netPollJob?.cancel()
-                netPollJob = null
-                _provisionState.value =
-                    ProvisionState.Success(provisioningSsid, provisioningAuto)
-                _message.value = "初始化完成（新网络已就绪）"
-            }
-
-            else -> {
-                commitSeq = null
-                failProvision(commitRejectReason(status, toAp = false))
-            }
-        }
-    }
-
-    /** 切换完成：板子的临时 AP 已就绪（配完要回 STA，不是常态） */
-    private fun finishApSwitch() {
-        commitSeq = null
-        probeSeq = null
-        probeJob?.cancel()
-        probeJob = null
-        apSwitchPending = false
-        apSwitchSawDown = false
-        probeAttempt = 0
-        _provisionState.value = ProvisionState.Success(HOTSPOT_SSID, auto = false, toAp = true)
-        _message.value = "板子临时 AP 已就绪：${HOTSPOT_SSID}，可继续配网（配完回 STA）"
-    }
-
-    /**
-     * `0xC9` 探针：链路重新连上后确认板子是否已完成切换。
-     *
-     * 只在「切 AP 期间确实断过链」且断开后重新 READY 时才发，避免拿旧网络的 READY 误判。
-     */
-    private fun probeApReady() {
-        if (!apSwitchPending || !canSendCommand()) return
-        if (!apSwitchSawDown) return
-        if (System.currentTimeMillis() - apSwitchAtMs < AP_SWITCH_GRACE_MS) return
-        // 探针只能发一次：还没收到上一轮回执时不要叠加
-        if (probeSeq != null) return
-
-        val seq = data.sendInitStatus() ?: return
-        probeSeq = seq.toInt()
-        probeAttempt++
-        probeJob?.cancel()
-        probeJob = viewModelScope.launch {
-            delay(PROBE_INTERVAL_MS)
-            if (probeSeq == seq.toInt()) {
-                probeSeq = null
-                retryOrGiveUpApProbe()
-            }
-        }
-    }
-
-    private fun handleProbeAck(status: Int) {
-        probeSeq = null
-        probeJob?.cancel()
-        probeJob = null
-        when (status) {
-            M.ACK_ST_DONE -> finishApSwitch()
-            // 0 = 已收到 0xC8 但 WiFi 未就绪；4 = 没提交过 0xC8：继续等下一轮
-            M.ACK_ST_RECEIVED, M.ACK_ST_UNKNOWN -> retryOrGiveUpApProbe()
-            else -> {
-                apSwitchPending = false
-                failProvision(commitRejectReason(status, toAp = true))
-            }
-        }
-    }
-
-    private fun retryOrGiveUpApProbe() {
-        if (probeAttempt >= MAX_AP_PROBE) {
-            apSwitchPending = false
-            failProvision("板子没有进入临时 AP（0xC9 连续 ${MAX_AP_PROBE} 次未确认），请给板子断电重启后再试")
-        } else {
-            probeApReady()
-        }
-    }
-
-    /** `0xCA` 回执：3 = 已清空并重启（之后先用默认凭据重连手机热点） */
-    private fun handleFactoryAck(status: Int) {
-        factorySeq = null
-        if (status == M.ACK_ST_DONE) {
-            _provisionState.value = ProvisionState.Idle
-            _message.value =
-                "板子已清空配网数据，重启后先用默认凭据重连热点 ${HOTSPOT_SSID}；连不上才会临时开 AP"
-        } else {
-            failProvision("清除失败：状态码 $status")
-        }
-    }
-
-    private fun modeRejectReason(status: Int): String = when (status) {
-        M.ACK_ST_UNKNOWN -> "固件不认识 0xC4（版本可能过旧），无法切 AP"
-        M.ACK_ST_ERROR -> "板子拒绝了 AP 模式（0xC4 返回 5：模式值非法或固件未启用 AP）"
-        M.ACK_ST_CANNOT -> "板子正忙，请稍后重试"
-        M.ACK_ST_TIMEOUT -> "超时：板子 ${M.ACK_TIMEOUT_MS / 1000} 秒未回 0xC4"
-        else -> "换网预检失败：状态码 $status"
-    }
-
-    private fun commitRejectReason(status: Int, toAp: Boolean): String = when (status) {
-        M.ACK_ST_UNKNOWN -> "主板不认识初始化命令（固件版本可能过旧）"
-        // 缺 STA 凭据的校验在 0xC8 这一步，不在 0xC4
-        M.ACK_ST_ERROR ->
-            if (toAp) "板子拒绝切 AP（0xC8 返回 5）"
-            else "板子没有可用 STA 凭据，或凭据被拒（0xC8 返回 5），请重新下发"
-        M.ACK_ST_CANNOT -> "板子正在初始化，请稍后重试"
-        M.ACK_ST_TIMEOUT -> "超时：主板 ${M.ACK_TIMEOUT_MS / 1000} 秒未回应"
-        else -> "配网失败：状态码 $status"
-    }
-
-    private fun failProvision(reason: String) {
-        _provisionState.value = ProvisionState.Failed(reason)
-        _message.value = reason
-    }
-
-    /**
-     * 保存用户选择并立即下发。
-     *
-     * 手机热点模式忽略传入的 SSID/密码，固定用 [HOTSPOT_SSID] / [HOTSPOT_PASSWORD]。
-     */
-    fun applyCredential(mode: WifiMode, ssid: String, password: String): Boolean {
-        val credential = if (mode == WifiMode.HOTSPOT) {
-            WifiCredential(WifiMode.HOTSPOT, HOTSPOT_SSID, HOTSPOT_PASSWORD)
-        } else {
-            WifiCredential(WifiMode.ROUTER, ssid.trim(), password)
-        }
-        if (M.wifiCredentialPayload(credential.ssid, credential.password) == null) {
-            _provisionState.value = ProvisionState.Failed(
-                "名称或密码不合法：SSID 需 1~32 字节，密码留空或 8~63 字节，总长不超过 96 字节"
-            )
-            return false
-        }
-        saveCredential(credential)
-        return sendCredential(credential, auto = false)
-    }
-
-    /** 重发当前记忆的凭据（改了密码 / 上次失败后重试用），不重复写盘 */
-    fun resendCredential(): Boolean {
-        val credential = _credential.value ?: return false
-        return sendCredential(credential, auto = false)
-    }
-
-    /**
-     * 换网入口一：**让板子临时开 AP 换网**（不重启、不清凭据）。
-     *
-     * 这是兜底档，不是常态：常态是手机开热点、板子以 STA 连入。
-     * 时序（只用现有命令字）：
-     * ```
-     * 0xC4 [1]        → ACK 3   预检，仅 RAM
-     * 0xC8 [1][0]     → ACK 0   离开 STA、重起 AP（连接会断，不是失败）
-     *                 → ACK 3   AP 就绪 = 初始化完成
-     * ```
-     * 断开期间链路状态显示「正在切 AP」，不弹故障；手机需手动连到板子的临时热点 `jianglingAPP`，
-     * 这一档的预期网关才是 `192.168.4.1`。
-     */
-    fun returnToApForProvision(): Boolean {
-        if (!canSendCommand()) {
-            failProvision("WiFi 未连接：请确认手机开着热点 $HOTSPOT_SSID，且手机和板子都在这个热点里")
-            return false
-        }
-        resetProvisionState()
-        val seq = data.sendWifiMode(M.WIFI_MODE_AP)
-        if (seq == null) {
-            failProvision("换网命令下发失败，请重试")
-            return false
-        }
-        modeSeq = seq.toInt()
-        _provisionState.value = ProvisionState.Sending(auto = false)
-        _message.value = "正在让板子临时开 AP（换网用）…"
-        return true
-    }
-
-    /**
-     * 换网入口二：**清凭据并重启**（`0xCA`）。
-     *
-     * 和「开 AP 换网」是两个入口：这条会丢掉板子 RAM 里的全部配网数据并重启，
-     * 重启后先用默认凭据连手机热点，连不上才临时开 AP；前者不重启、不清数据，只是切模式。
-     */
-    fun factoryReset(): Boolean {
-        if (!canSendCommand()) {
-            failProvision("WiFi 未连接：请确认手机开着热点 $HOTSPOT_SSID，且手机和板子都在这个热点里")
-            return false
-        }
-        resetProvisionState()
-        val seq = data.sendInitFactoryReset()
-        if (seq == null) {
-            failProvision("清除命令下发失败，请重试")
-            return false
-        }
-        factorySeq = seq.toInt()
-        _provisionState.value = ProvisionState.SwitchingToAp
-        _message.value = "已下发清除，板子会重启并先用默认凭据重连热点 ${HOTSPOT_SSID}"
-        return true
-    }
-
-    /**
-     * 清空 App 侧记忆：此后不再自动补发。
-     *
-     * 注意：板子当前仍在用旧凭据联网，直到它断电重启；重启后需要重新保存并下发。
-     */
-    fun clearCredential() {
-        provisionPrefs.edit().clear().apply()
-        _credential.value = null
-        commitSeq = null
-        netPollJob?.cancel()
-        netPollJob = null
-        _provisionState.value = ProvisionState.Idle
-        _message.value = "已清空配网记忆，重启板子后不会再自动补发"
-    }
-
-    /** 关掉失败提示（不清记忆） */
-    fun resetProvisionState() {
-        modeSeq = null
-        commitSeq = null
-        probeSeq = null
-        factorySeq = null
-        probeJob?.cancel()
-        probeJob = null
-        probeAttempt = 0
-        apSwitchPending = false
-        apSwitchSawDown = false
-        netPollJob?.cancel()
-        netPollJob = null
-        _provisionState.value = ProvisionState.Idle
-    }
-
-    /** 真正下发：写凭据 + 提交初始化（全程走 WiFi；手机开热点、板子和 App 都连在这个热点里） */
-    private fun sendCredential(credential: WifiCredential, auto: Boolean): Boolean {
-        if (!canSendCommand()) {
-            // 自动补发失败不打扰用户（连接瞬间的抖动会自行重连）
-            if (!auto) {
-                _provisionState.value = ProvisionState.Failed(
-                    "WiFi 未连接：请确认手机开着热点 $HOTSPOT_SSID，且手机和板子都在这个热点里"
-                )
-            }
-            return false
-        }
-        netPollJob?.cancel()
-        commitSeq = null
-        provisioningSsid = credential.ssid
-        provisioningAuto = auto
-        _provisionState.value = ProvisionState.Sending(auto)
-        // 先写凭据，再提交初始化（提交时会读已写入的 STA 凭据）
-        if (data.sendWifiStaConfig(credential.ssid, credential.password) == null) {
-            _provisionState.value = ProvisionState.Failed("凭据下发失败：WiFi 发送失败，请重试")
-            return false
-        }
-        val seq = data.sendInitCommit(M.WIFI_MODE_STA)
-        if (seq == null) {
-            _provisionState.value = ProvisionState.Failed("初始化命令下发失败，请重试")
-            return false
-        }
-        commitSeq = seq.toInt()
-        _provisionState.value = ProvisionState.WaitingNet(credential.ssid, auto)
-        if (auto) _message.value = "已自动补发配网凭据：${credential.ssid}"
-        startNetPoll()
-        return true
-    }
-
-    /**
-     * 提交后的超时看门狗：25 秒内没等到 `ACK(0xC8,3)` 才判失败。
-     *
-     * 成功路径由板子主动回 ACK 3 触发（见上面的 ackEvents 收集），不再轮询 `0x86`。
-     * 协议没有单独的「认证失败 / 找不到网络」错误码，所以超时文案如实说明几种可能，
-     * 不谎报成某一种确定原因。
-     */
-    private fun startNetPoll() {
-        netPollJob?.cancel()
-        netPollJob = viewModelScope.launch {
-            delay(POLL_TIMEOUT_MS)
-            if (_provisionState.value is ProvisionState.WaitingNet) {
-                val hint = if (provisioningAuto) "，可点「重新下发」重试" else ""
-                commitSeq = null
-                _provisionState.value = ProvisionState.Failed(
-                    "超时：板子没连上「$provisioningSsid」。常见原因：密码错误（认证失败）、" +
-                        "热点不在范围内、热点不是 2.4GHz（ESP32 不支持 5G）$hint"
-                )
-            }
-        }
-    }
-
-    private fun saveCredential(credential: WifiCredential) {
-        provisionPrefs.edit()
-            .putString(KEY_MODE, credential.mode.name)
-            .putString(KEY_SSID, credential.ssid)
-            .putString(KEY_PASSWORD, credential.password)
-            .apply()
-        _credential.value = credential
-    }
-
-    private fun loadCredential(): WifiCredential? {
-        val mode = provisionPrefs.getString(KEY_MODE, null) ?: return null
-        val ssid = provisionPrefs.getString(KEY_SSID, null) ?: return null
-        val password = provisionPrefs.getString(KEY_PASSWORD, "") ?: ""
-        val parsed = runCatching { WifiMode.valueOf(mode) }.getOrNull() ?: return null
-        return WifiCredential(parsed, ssid, password)
     }
 
     // ======================================================================
@@ -959,10 +736,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     //  采集实现和失败复位都在 VoiceCallManager，本类只做转发
     // ======================================================================
 
-    private val voiceCall = VoiceCallManager(app) { text ->
-        _message.value = text
-        U.s(text)
-    }
+    private val voiceCall = VoiceCallManager(
+        context = app,
+        // 语音上行是独立 UDP 8888，目标就是当前建链的主板地址；
+        // 只有临时 AP 期间 boardIp 可能还没到，此时用板子的 AP 网关地址。
+        targetProvider = { boardIp.value ?: M.BOARD_AP_IP },
+        onNotice = { text ->
+            _message.value = text
+            U.s(text)
+        }
+    )
 
     /** 语音开关状态：Off / On（失败会直接复位成 Off 并弹一次提示） */
     val voiceState: StateFlow<VoiceState> = voiceCall.state
@@ -979,6 +762,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hasVoicePermission(): Boolean = voiceCall.hasPermission()
 
+    /**
+     * 语音按钮工作方式：默认手机对讲（[VoiceMode.PHONE]）。
+     * 偏好持久化，切换后首页与详细操控页同时生效。
+     */
+    private val voiceModePrefs = app.getSharedPreferences("voice_mode", Context.MODE_PRIVATE)
+
+    // ---- 稳定数据推送开关（数据.md §3.6）----
+    /** 稳定数据集最后一次更新时刻（elapsedRealtime），详细数据页显示「更新于…」并判陈旧 */
+    val stableDataUpdatedAt = data.stableDataUpdatedAt
+
+    /** 手动请求设备重播一轮广播期（受设备 10 s 上限） */
+    fun requestStablePushReplay() = data.requestStablePushReplay()
+
+    /** 已连接过的设备码（小写冒号 MAC）：用来区分「首次连接」与「重连」 */
+    private val deviceHistoryPrefs =
+        app.getSharedPreferences("device_history", Context.MODE_PRIVATE)
+    private val KEY_KNOWN_DEVICE_ID = "known_device_id"
+    private val _voiceMode = MutableStateFlow(
+        runCatching {
+            VoiceMode.valueOf(voiceModePrefs.getString(KEY_VOICE_MODE, null) ?: "")
+        }.getOrDefault(VoiceMode.PHONE)
+    )
+    val voiceMode: StateFlow<VoiceMode> = _voiceMode
+
+    fun setVoiceMode(mode: VoiceMode) {
+        if (_voiceMode.value == mode) return
+        // 切到设备录音前先把手机采音停掉，避免两路同时开麦
+        if (mode == VoiceMode.DEVICE) stopVoice() else sendCommand(M.CMD_VOICE_CONTROL, M.VOICE_CTL_STOP)
+        _voiceMode.value = mode
+        voiceModePrefs.edit().putString(KEY_VOICE_MODE, mode.name).apply()
+    }
+
     /** 开启采集；false 表示权限/设备/启动失败，原因已进 message */
     fun startVoice(): Boolean = voiceCall.start()
 
@@ -993,6 +808,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Activity 销毁（ViewModel 被系统杀死）时调 */
     override fun onCleared() {
         discovery.stop()
+        peerDiscovery.stop()
         wifi.detach()
         data.dispose()
         voiceCall.release()
@@ -1000,34 +816,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
-        /**
-         * 默认拓扑的固定凭据：手机开这个热点，板子以 STA 连入，App 也连在同一个热点。
-         *
-         * App **不负责开热点**：`LocalOnlyHotspot` 的 SSID/密码由系统随机生成，
-         * API 33 传入配置也保留覆盖权，所以只能把固定值展示给用户，让他在系统设置里照着开。
-         * 板子自己的 AP 只在兜底换网时短时开启，也用这组名称/密码。
-         */
-        const val HOTSPOT_SSID = "jianglingAPP"
-        const val HOTSPOT_PASSWORD = "31957172yz"
-
-        private const val KEY_MODE = "provision_mode"
-        private const val KEY_SSID = "provision_ssid"
-        private const val KEY_PASSWORD = "provision_password"
-
         /** 手填主板地址（只在没广播时兜底，见 [setManualBoardIp]） */
         private const val KEY_MANUAL_IP = "manual_board_ip"
 
-        /** 提交后等 `ACK(0xC8,3)` 的上限（板子要切网络 + 写凭据） */
-        private const val POLL_TIMEOUT_MS = 25_000L
+        /** 语音按钮工作方式（PHONE / DEVICE），默认 PHONE = 手机对讲 */
+        private const val KEY_VOICE_MODE = "voice_mode"
 
-        /** 收到 `0xC8` 受理后，多久之内不算「链路该断了」——避免拿旧链路误发探针 */
-        private const val AP_SWITCH_GRACE_MS = 3_000L
-
-        /** `0xC9` 探针的间隔 / 最多探几次 */
-        private const val PROBE_INTERVAL_MS = 2_500L
-        private const val MAX_AP_PROBE = 6
-
-        /** 「命令未发出」提示的最小间隔（5 Hz 流式帧下防止刷屏） */
+        /** 「命令未发出」提示的最小间隔（25 Hz 流式帧下防止刷屏） */
         private const val DROP_NOTICE_INTERVAL_MS = 3_000L
     }
 }

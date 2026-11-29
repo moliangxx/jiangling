@@ -28,10 +28,10 @@
 #include "IAudioCodec.h"
 #include "Subtitle.h"
 #include "WakeWord.h"
-#include "../main/audio/Mic.h"
-#include "../main/audio/Speaker.h"
-#include "../main/wife/Voice.h"
-#include "../main/wife/Wifi.h"
+#include "../audio/Mic.h"
+#include "../audio/Speaker.h"
+#include "../comm/wifi/Voice.h"
+#include "../comm/wifi/Wifi.h"
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
@@ -64,9 +64,13 @@ volatile bool g_wakePending = false;
 // closeSession() 可能从命令执行路径调用，只置标志，真正的 listen stop 在 AI 任务里执行，
 // 避免跨任务调用 WebSocketsClient（它没有做线程安全保证）。
 volatile bool g_closePending = false;
+// 打断只置标志：WSS abort 与喇叭 flush 都在 AI 任务里执行。
+volatile bool g_abortPending = false;
 
 uint32_t g_openedAtMs = 0;
 uint32_t g_serverRate = 24000;  // 服务端下行采样率；hello 会覆盖
+// 上行开关：编解码不可用时只关闭上行，不中断 WSS（否则控制台会看不到设备）
+bool g_uplinkEnabled = true;
 
 AiLink::SessionState g_state = AiLink::SessionState::Offline;
 bool g_sessionActive = false;
@@ -78,6 +82,8 @@ bool g_idleCounting = false;
 int16_t g_uplink[AI_UPLINK_SAMPLES];
 size_t g_uplinkFill = 0;
 uint8_t g_encodeBuf[2048];
+// MicPump（主循环任务）写、AI 任务读，用临界区保护整帧搬运。
+portMUX_TYPE g_uplinkMux = portMUX_INITIALIZER_UNLOCKED;
 
 int16_t g_downRing[AI_DOWNLINK_SAMPLES];
 size_t g_downHead = 0;   // 下一个写入位置
@@ -87,6 +93,7 @@ size_t g_downCount = 0;
 // OTA 缓存
 String g_wsUrl;
 String g_token;
+String g_activationCode;  // OTA 下发的 6 位激活码；已绑定设备时为空
 uint32_t g_lastOtaMs = 0;
 uint32_t g_reconnectDelayMs = AI_RECONNECT_MIN_MS;
 
@@ -103,6 +110,14 @@ void logLine(const char* fmt, ...) {
   Serial.printf("[AI] %s\n", buf);
 }
 
+// 小智要求的 Device-Id 是**小写冒号** MAC（官方固件用 %02x 生成）；
+// WiFi.macAddress() 返回大写，统一在这里转一次，OTA 头、WS 头、Client-Id 派生都用它。
+String deviceIdText() {
+  String mac = Wifi.macAddress();
+  mac.toLowerCase();
+  return mac;
+}
+
 String makeClientId(const String& mac) {
   String hex;
   for (size_t i = 0; i < mac.length(); ++i) {
@@ -117,6 +132,89 @@ String makeClientId(const String& mac) {
   return hex.substring(0, 8) + "-" + hex.substring(8, 12) + "-4" +
          hex.substring(0, 3) + "-a" + hex.substring(3, 6) + "-" +
          hex.substring(0, 12);
+}
+
+// ---------------- 连接诊断（逐段可判读） ----------------
+// 小智云连不上时，「一句 WSS 错误」无法区分是 DNS / TCP / TLS / 鉴权 / 101 升级哪一段，
+// 这里按段打点，每段都有耗时或响应码。
+bool tcpReachable(const String& host, uint16_t port) {
+  WiFiClient probe;
+  const uint32_t t0 = millis();
+  const bool ok = probe.connect(host.c_str(), port, 5000);
+  const uint32_t cost = millis() - t0;
+  logLine("[链路] TCP %s:%u %s（%u ms）", host.c_str(), static_cast<unsigned>(port),
+          ok ? "建连成功" : "建连失败", static_cast<unsigned>(cost));
+  probe.stop();
+  return ok;
+}
+
+// 手动做一次 WebSocket upgrade，把状态行/响应头/响应体原样打出来。
+// 只在「握手失败」时调用，正常连接不会多开一条 TLS。
+void probeUpgrade(const String& host, uint16_t port, const String& path,
+                  const String& mac, const String& clientId) {
+  WiFiClientSecure tls;
+  tls.setInsecure();  // 与主通道一致：不校验证书（PoC 口径）
+
+  const uint32_t tlsAt = millis();
+  if (!tls.connect(host.c_str(), port, 5000)) {
+    logLine("[链路] TLS 握手失败（%u ms），无法发起 upgrade 探测",
+            static_cast<unsigned>(millis() - tlsAt));
+    return;
+  }
+  logLine("[链路] TLS 握手成功（%u ms，证书未校验）",
+          static_cast<unsigned>(millis() - tlsAt));
+
+  String req = String("GET ") + path + " HTTP/1.1\r\n" + "Host: " + host + "\r\n" +
+               "Upgrade: websocket\r\n" + "Connection: Upgrade\r\n" +
+               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n" +
+               "Sec-WebSocket-Version: 13\r\n" + "Protocol-Version: 1\r\n" +
+               "Device-Id: " + mac + "\r\n" + "Client-Id: " + clientId + "\r\n";
+  if (g_token.length() > 0) {
+    req += "Authorization: Bearer " + g_token + "\r\n";
+  }
+  req += "\r\n";
+  tls.print(req);
+
+  const uint32_t waitAt = millis();
+  String head;
+  while (tls.connected() && millis() - waitAt < 3000) {
+    while (tls.available() > 0) {
+      const int c = tls.read();
+      if (c < 0) {
+        break;
+      }
+      head += static_cast<char>(c);
+      if (head.endsWith("\r\n\r\n") || head.length() > 900) {
+        break;
+      }
+    }
+    if (head.endsWith("\r\n\r\n")) {
+      break;
+    }
+    delay(10);
+  }
+
+  if (head.length() == 0) {
+    logLine("[链路] upgrade 探测无响应（3 s 超时），对端可能在 TLS 之后直接断开");
+    tls.stop();
+    return;
+  }
+
+  const int lineEnd = head.indexOf("\r\n");
+  const String statusLine = (lineEnd > 0) ? head.substring(0, lineEnd) : head;
+  logLine("[链路] upgrade 响应：%s", statusLine.c_str());
+  logLine("[链路] 响应头/体前 600 字：%s", head.substring(0, 600).c_str());
+  if (head.startsWith("HTTP/1.1 101") || head.startsWith("HTTP/1.0 101")) {
+    logLine("[链路] 结论：服务端接受 101，失败点不在鉴权/路径，而在库侧建连或 hello");
+  } else if (statusLine.indexOf(" 401") >= 0) {
+    logLine("[链路] 结论：401，token 无效或过期（检查 OTA 是否下发 token、控制台是否绑定）");
+  } else if (statusLine.indexOf(" 403") >= 0 || statusLine.indexOf(" 404") >= 0) {
+    logLine("[链路] 结论：%s，检查 device-id/路径/激活状态",
+            statusLine.c_str());
+  } else {
+    logLine("[链路] 结论：非 101，按上方响应码与 body 排查");
+  }
+  tls.stop();
 }
 
 bool parseWssUrl(const String& url, String& host, uint16_t& port, String& path) {
@@ -143,6 +241,17 @@ bool parseWssUrl(const String& url, String& host, uint16_t& port, String& path) 
     port = 443;
   }
   return host.length() > 0;
+}
+
+// 握手失败后重跑一遍 DNS/TCP/TLS/upgrade，把失败段落定位清楚
+void probeCurrentLink(const String& mac, const String& clientId) {
+  String host;
+  String path;
+  uint16_t port = 443;
+  if (!parseWssUrl(g_wsUrl, host, port, path)) {
+    return;
+  }
+  probeUpgrade(host, port, path, mac, clientId);
 }
 
 // 下行重采样：服务端可能是 24 kHz，I2S 输出固定 16 kHz。
@@ -293,20 +402,42 @@ bool otaFetch(const String& mac, const String& clientId) {
   const char* tok = doc["websocket"]["token"] | "";
   const int wsVersion = doc["websocket"]["version"] | 0;
 
+  // OTA 响应顶层键：字段缺失（例如 websocket 段没下发）时，靠这一行判断服务端意图
+  String keys;
+  for (JsonPair kv : doc.as<JsonObject>()) {
+    if (keys.length() > 0) {
+      keys += ",";
+    }
+    keys += kv.key().c_str();
+  }
+  logLine("OTA 响应键：%s", keys.c_str());
+
   g_wsUrl = (url[0] != '\0') ? String(url) : String(AI_WS_URL);
   g_token = String(tok);
 
+  if (url[0] == '\0') {
+    logLine("OTA 未下发 websocket.url：回落到内置地址 %s（若服务端要求先升级固件，"
+            "控制台不会出现本设备）",
+            g_wsUrl.c_str());
+  }
   logLine("websocket.url=%s（version=%d）", g_wsUrl.c_str(), wsVersion);
   if (g_token.length() > 0) {
+#if AI_LOG_FULL_TOKEN
+    logLine("MAC=%s", mac.c_str());
+    logLine("token=%s（长度=%u）", g_token.c_str(),
+            static_cast<unsigned>(g_token.length()));
+#else
     logLine("token=%s…（长度=%u）",
             g_token.substring(0, g_token.length() > 8 ? 8 : g_token.length()).c_str(),
             static_cast<unsigned>(g_token.length()));
+#endif
   } else {
     logLine("OTA 未下发 token");
   }
 
   const char* actCode = doc["activation"]["code"] | "";
   const char* actMsg = doc["activation"]["message"] | "";
+  g_activationCode = String(actCode);
   if (actCode[0] != '\0') {
     Serial.println();
     Serial.println("============================================================");
@@ -318,7 +449,9 @@ bool otaFetch(const String& mac, const String& clientId) {
     Serial.println("============================================================");
     Serial.println();
   } else {
-    logLine("未要求激活（设备可能已绑定）");
+    logLine("未要求激活（设备可能已绑定）；若控制台仍看不到设备，核对绑定 MAC 是否为本机 "
+            "device-id=%s",
+            mac.c_str());
   }
 
   g_lastOtaMs = millis();
@@ -335,6 +468,24 @@ void sendText(const String& text) {
   g_ws.sendTXT(copy);
 }
 
+// 只打断播报：发 abort、清下行环形缓冲、丢弃喇叭 DMA 残留。
+// 只在 AI 任务里调用（WSS 与 Speaker 都从该任务操作）。
+void abortPlayback(const char* reason) {
+  if (g_ws.isConnected()) {
+    sendText(String("{\"type\":\"abort\",\"reason\":\"") + reason + "\"}");
+  }
+  g_speaking = false;
+  g_downHead = 0;
+  g_downTail = 0;
+  g_downCount = 0;
+  const bool flushed = Speaker::flush();
+  logLine("已打断播报：清下行环 + flush=%s", flushed ? "ok" : "failed");
+  if (g_state == AiLink::SessionState::Speaking) {
+    setState(g_sessionActive ? AiLink::SessionState::Listening
+                             : AiLink::SessionState::Ready);
+  }
+}
+
 void startListening() {
   if (!g_ws.isConnected()) {
     g_wakePending = true;
@@ -342,11 +493,14 @@ void startListening() {
     return;
   }
   if (g_sessionActive && g_speaking) {
-    logLine("wake 忽略：TTS 正在播报（半双工下不打断）");
-    return;
+    // 播报中不再丢弃：先真打断，再进入录音。
+    logLine("wake：播报中，先打断再进入");
+    abortPlayback("wake_word_detected");
   }
 
+  taskENTER_CRITICAL(&g_uplinkMux);
   g_uplinkFill = 0;
+  taskEXIT_CRITICAL(&g_uplinkMux);
   g_downHead = 0;
   g_downTail = 0;
   g_downCount = 0;
@@ -368,7 +522,9 @@ void stopListening() {
   g_sessionActive = false;
   g_speaking = false;
   g_idleCounting = false;
+  taskENTER_CRITICAL(&g_uplinkMux);
   g_uplinkFill = 0;
+  taskEXIT_CRITICAL(&g_uplinkMux);
   setState(AiLink::SessionState::Ready);
   WakeWord::resume();
 }
@@ -391,6 +547,9 @@ void handleServerText(const uint8_t* payload, size_t length) {
     const char* sessionId = doc["session_id"] | "";
     const char* transport = doc["transport"] | "";
     g_serverRate = doc["audio_params"]["sample_rate"] | 24000;
+    // 原文整段打出来：字段名随服务端版本变化，解析不到时靠原文兜底
+    logLine("服务端 hello 原文（%u B）：%s", static_cast<unsigned>(length),
+            raw.substring(0, 500).c_str());
     logLine("服务端 hello：session_id=%s transport=%s", sessionId, transport);
     logLine("服务端音频：rate=%u channels=%d frame=%d ms",
             static_cast<unsigned>(g_serverRate),
@@ -486,35 +645,37 @@ void handleServerBinary(const uint8_t* payload, size_t length) {
 }
 
 // ---------------- 音频上行 / 播放 ----------------
+// MicPump 已经按帧推送，这里只负责把完整帧取出来编码并发送。
 void pumpUplink() {
+  // 编码器不可用时只关闭上行（降级），WSS 与心跳继续，控制台仍能看到设备在线
+  if (!g_uplinkEnabled) {
+    return;
+  }
   if (!g_sessionActive || g_speaking || !g_ws.isConnected()) {
     return;
   }
-  // App 语音通话占用麦克风时 AI 必须让出：不读麦、不攒帧（语音.md §1.9）。
-  if (Mic::isBusy()) {
-    g_uplinkFill = 0;
-    return;
-  }
-  if (g_uplinkFill >= AI_UPLINK_SAMPLES) {
-    return;
-  }
 
-  const size_t n = Mic::read(g_uplink + g_uplinkFill,
-                                AI_UPLINK_SAMPLES - g_uplinkFill);
-  g_uplinkFill += n;
-
-  while (g_uplinkFill >= AI_FRAME_SAMPLES) {
-    const size_t bytes = audioCodec().encode(
-        g_uplink, AI_FRAME_SAMPLES, g_encodeBuf, sizeof(g_encodeBuf));
-    if (bytes > 0) {
-      g_ws.sendBIN(g_encodeBuf, bytes, false);
+  int16_t frame[AI_FRAME_SAMPLES];
+  while (true) {
+    taskENTER_CRITICAL(&g_uplinkMux);
+    if (g_uplinkFill < AI_FRAME_SAMPLES) {
+      taskEXIT_CRITICAL(&g_uplinkMux);
+      break;
     }
+    memcpy(frame, g_uplink, AI_FRAME_SAMPLES * sizeof(int16_t));
     const size_t remain = g_uplinkFill - AI_FRAME_SAMPLES;
     if (remain > 0) {
       memmove(g_uplink, g_uplink + AI_FRAME_SAMPLES,
               remain * sizeof(int16_t));
     }
     g_uplinkFill = remain;
+    taskEXIT_CRITICAL(&g_uplinkMux);
+
+    const size_t bytes = audioCodec().encode(
+        frame, AI_FRAME_SAMPLES, g_encodeBuf, sizeof(g_encodeBuf));
+    if (bytes > 0) {
+      g_ws.sendBIN(g_encodeBuf, bytes, false);
+    }
   }
 }
 
@@ -560,7 +721,7 @@ void onWsEvent(WStype_t type, uint8_t* payload, size_t length) {
       g_openedAtMs = millis();
       g_wsClosed = false;
       g_wsError = false;
-      logLine("WSS 已连接（101 升级完成）");
+      logLine("WSS 已连接（TLS 完成 + HTTP 101 升级成功）");
       break;
     case WStype_DISCONNECTED:
       g_wsClosed = true;
@@ -592,8 +753,27 @@ bool openWss(const String& mac, const String& clientId) {
     logLine("websocket 地址无法解析：%s", g_wsUrl.c_str());
     return false;
   }
-  logLine("连接 WSS host=%s port=%u path=%s", host.c_str(),
-          static_cast<unsigned>(port), path.c_str());
+
+  // 第 1 段：DNS。用与连接同一个 host 解析，结果可直接判读。
+  IPAddress resolved;
+  const uint32_t dnsAt = millis();
+  const bool dnsOk = WiFi.hostByName(host.c_str(), resolved);
+  logLine("[链路] DNS %s → %s（%u ms）", host.c_str(),
+          dnsOk ? resolved.toString().c_str() : "解析失败",
+          static_cast<unsigned>(millis() - dnsAt));
+  if (!dnsOk) {
+    logLine("[链路] 结论：DNS 解析失败，先确认 WiFi 能否出外网（网关/DNS/热点是否有互联网）");
+    return false;
+  }
+
+  // 第 2 段：TCP 443。失败点若在这里，后面的 TLS/101 都不用看。
+  if (!tcpReachable(host, port)) {
+    logLine("[链路] 结论：TCP 不通，可能是热点无外网、端口被封或服务端不可达");
+    return false;
+  }
+
+  logLine("连接 WSS host=%s port=%u path=%s（TLS 不校验证书，与官方固件一致）",
+          host.c_str(), static_cast<unsigned>(port), path.c_str());
 
   g_extraHeaders = String("Protocol-Version: 1\r\n") +
                    "Device-Id: " + mac + "\r\n" +
@@ -601,13 +781,20 @@ bool openWss(const String& mac, const String& clientId) {
   if (g_token.length() > 0) {
     g_extraHeaders = "Authorization: Bearer " + g_token + "\r\n" + g_extraHeaders;
   }
+  // 握手头逐项打出来：控制台绑定时核对的 device-id 就是这里的 mac
+  logLine("握手头：Device-Id=%s Client-Id=%s token=%s Protocol-Version=1",
+          mac.c_str(), clientId.c_str(),
+          g_token.length() > 0 ? "有" : "无（OTA 未下发）");
 
   g_wsOpened = false;
   g_wsClosed = false;
   g_wsError = false;
   g_serverHello = false;
 
-  g_ws.beginSSL(host.c_str(), port, path.c_str(), "", "arduino");
+  // 第 3、4 段（TLS 与 101）由库内部完成，成功时在 WStype_CONNECTED 打印；
+  // 失败时由 aiTask 调 probeUpgrade() 取状态码与 body。
+  // 5th 参数是 Sec-WebSocket-Protocol；小智不校验子协议，传空以贴合官方固件。
+  g_ws.beginSSL(host.c_str(), port, path.c_str(), "", "");
   g_ws.setExtraHeaders(g_extraHeaders.c_str());
   g_ws.onEvent(onWsEvent);
   g_ws.setReconnectInterval(0);
@@ -649,9 +836,10 @@ void aiTask(void*) {
   logLine("===== AI 通道启动 =====");
 
   if (!audioCodec().begin(AI_SAMPLE_RATE, AI_CHANNELS, AI_FRAME_MS)) {
-    logLine("编解码初始化失败，AI 通道停止");
-    vTaskDelete(nullptr);
-    return;
+    // 降级而不是退出：编解码不可用时仍然连小智云，只是不发上行音频。
+    // 这样控制台能看到设备在线，日志也能拿到服务端 hello，便于定位真正卡点。
+    g_uplinkEnabled = false;
+    logLine("编解码不可用：已降级为「只连接、不上行」，继续建连（控制台应能看到设备）");
   }
 
   if (AI_ENABLE_WAKEWORD) {
@@ -676,7 +864,7 @@ void aiTask(void*) {
     }
     loggedNoInternet = false;
 
-    const String mac = Wifi.macAddress();
+    const String mac = deviceIdText();
     const String clientId = makeClientId(mac);
 
     // OTA 只在首次或超过 10 分钟时刷新，避免长连接期间反复打注册接口。
@@ -702,20 +890,35 @@ void aiTask(void*) {
 
       if (g_wsError) {
         logLine("WSS 错误，准备重连");
+        if (!helloSent) {
+          probeCurrentLink(mac, clientId);
+        }
         break;
       }
       if (g_wsClosed) {
         logLine("WSS 断开，准备重连");
+        if (!helloSent) {
+          probeCurrentLink(mac, clientId);
+        }
         break;
       }
 
       if (!g_wsOpened && (millis() - connectAt > AI_WS_CONNECT_TIMEOUT_MS)) {
         logLine("WSS 建连超时（%d ms）", AI_WS_CONNECT_TIMEOUT_MS);
+        if (!helloSent) {
+          probeCurrentLink(mac, clientId);
+        }
         break;
       }
 
       if (g_wsOpened && !helloSent) {
         String hello = buildHello();
+        // hello 的关键字段单独打一行：控制台看不到设备时，先核对 device-id 与服务端 hello
+        logLine("hello 字段：device-id=%s client-id=%s token=%s format=%s "
+                "rate=%d channels=%d frame=%dms uplink=%s",
+                mac.c_str(), clientId.c_str(), g_token.length() > 0 ? "有" : "无",
+                audioCodec().name(), AI_SAMPLE_RATE, AI_CHANNELS, AI_FRAME_MS,
+                g_uplinkEnabled ? "on" : "off(降级)");
         logLine("发送 hello：%s", hello.c_str());
         g_ws.sendTXT(hello);
         helloSent = true;
@@ -744,6 +947,12 @@ void aiTask(void*) {
       if (g_closePending) {
         g_closePending = false;
         stopListening();
+      }
+
+      // 打断请求只做播报中断，不改变会话处于录音/等待的状态。
+      if (g_abortPending) {
+        g_abortPending = false;
+        abortPlayback("wake_word_detected");
       }
 
       pumpUplink();
@@ -803,8 +1012,41 @@ void closeSession() {
   g_closePending = true;
 }
 
+void requestAbort() {
+  // 只置标志：abort 文本、清环、flush 都由 AI 任务执行。
+  g_abortPending = true;
+}
+
+bool isListening() {
+  return g_sessionActive && !g_speaking;
+}
+
+void feedUplink(const int16_t* samples, size_t count) {
+  if (samples == nullptr || count == 0) {
+    return;
+  }
+  taskENTER_CRITICAL(&g_uplinkMux);
+  size_t space = AI_UPLINK_SAMPLES - g_uplinkFill;
+  if (count > space) {
+    count = space;  // 缓冲满就丢新帧，等 AI 任务先排空
+  }
+  if (count > 0) {
+    memcpy(g_uplink + g_uplinkFill, samples, count * sizeof(int16_t));
+    g_uplinkFill += count;
+  }
+  taskEXIT_CRITICAL(&g_uplinkMux);
+}
+
 SessionState state() {
   return g_state;
+}
+
+String clientId() {
+  return makeClientId(deviceIdText());
+}
+
+String activationCode() {
+  return g_activationCode;
 }
 
 const char* stateName(SessionState value) {

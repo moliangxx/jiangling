@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="890" viewBox="0 0 1280 890" font-family="Microsoft YaHei, sans-serif">
+<style>
+.bg{fill:#0b111a}
+.t{font-size:17px;font-weight:bold;fill:#22d3ee}
+.s{font-size:10.5px;fill:#7d8fa3}
+.z{font-size:11.5px;font-weight:bold}
+.h{font-size:9.5px;font-weight:bold;fill:#67e8f9}
+.c{font-size:9.5px;fill:#cbd5e1}
+.sk{font-size:10px;font-weight:bold;fill:#e6edf3}
+.nt{font-size:9.5px;fill:#7d8fa3}
+.w{font-size:9.5px;fill:#fca5a5}
+</style>
+<rect width="1280" height="890" class="bg"/>
+
+<text x="24" y="36" class="t">舵机三线接线图 · SG90 / MG90S（棕红橙 与 黑红白 两套标准）</text>
+<text x="24" y="58" class="s">颜色只是厂家习惯，不是协议：认线靠「中间红 = 正极、地线在外侧、信号在内侧」＋ 实物丝印，接错会烧主控或舵机</text>
+
+<!-- ===== ① 实物出线 ===== -->
+<rect x="24" y="78" width="404" height="560" rx="8" fill="#0d1622" stroke="#fb923c" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="38" y="100" class="z" fill="#fb923c">① 实物出线 · 三根线并排（本车为棕红橙）</text>
+
+<rect x="110" y="148" width="180" height="120" rx="8" fill="#16324a" stroke="#7dd3c7" stroke-width="1.6"/>
+<rect x="94" y="184" width="16" height="26" rx="2" fill="#16324a" stroke="#7dd3c7" stroke-width="1.2"/>
+<rect x="290" y="184" width="16" height="26" rx="2" fill="#16324a" stroke="#7dd3c7" stroke-width="1.2"/>
+<circle cx="200" cy="148" r="26" fill="#0f2a3c" stroke="#7dd3c7" stroke-width="1.6"/>
+<circle cx="200" cy="148" r="9" fill="#cbd5e1"/>
+<rect x="196" y="112" width="8" height="36" rx="3" fill="#e2e8f0"/>
+<text x="200" y="204" text-anchor="middle" font-size="11" font-weight="bold" fill="#cfe3f2">SG90 / MG90S</text>
+<text x="200" y="222" text-anchor="middle" class="nt">180° 舵机 · 4.8~6 V</text>
+
+<rect x="138" y="266" width="124" height="13" rx="3" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+<line x1="150" y1="279" x2="150" y2="396" stroke="#8B5A2B" stroke-width="7" stroke-linecap="round"/>
+<line x1="200" y1="279" x2="200" y2="396" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/>
+<line x1="250" y1="279" x2="250" y2="396" stroke="#f97316" stroke-width="7" stroke-linecap="round"/>
+
+<text x="150" y="418" text-anchor="middle" class="sk" fill="#d6a06a">棕</text>
+<text x="150" y="434" text-anchor="middle" class="nt">GND / −</text>
+<text x="200" y="418" text-anchor="middle" class="sk" fill="#f87171">红</text>
+<text x="200" y="434" text-anchor="middle" class="nt">5V / +</text>
+<text x="250" y="418" text-anchor="middle" class="sk" fill="#fb923c">橙</text>
+<text x="250" y="434" text-anchor="middle" class="nt">S 信号</text>
+
+<line x1="40" y1="452" x2="412" y2="452" stroke="#1f2f3f"/>
+<text x="38" y="476" class="h">三线各是什么（与颜色无关，永远是这三根）</text>
+<text x="38" y="500" class="c">S 信号：3.3 V PWM，50 Hz，脉宽 500~2500 µs 对应角度</text>
+<text x="38" y="522" class="c">＋ 正极：4.8~6 V（本车走 DC93512 OUT2 5V）</text>
+<text x="38" y="544" class="c">− 地：与主板 GND 同一点，必须共地</text>
+<text x="38" y="572" class="nt">红线永远在中间：三根线里「中间那根 = 正极」是最靠谱的识别点，</text>
+<text x="38" y="590" class="nt">变化最多的是最外侧（地线多半在外侧）和最内侧（信号）。</text>
+<text x="38" y="618" class="w">红线插错 = 5 V 直接灌进 GPIO，先烧主控。</text>
+
+<!-- ===== 标准一 棕红橙 ===== -->
+<rect x="444" y="78" width="404" height="250" rx="8" fill="#0d1622" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="458" y="100" class="z" fill="#fbbf24">标准一 · 棕 / 红 / 橙（最常见）</text>
+
+<rect x="458" y="126" width="52" height="26" rx="3" fill="#8B5A2B" stroke="#d6a06a" stroke-width="1"/>
+<text x="484" y="144" text-anchor="middle" class="sk">棕</text>
+<text x="522" y="137" class="sk">GND（−）</text>
+<text x="522" y="150" class="nt">电源地 / 回流</text>
+<text x="828" y="144" text-anchor="end" class="c">→ 公共地</text>
+
+<rect x="458" y="166" width="52" height="26" rx="3" fill="#ef4444" stroke="#fca5a5" stroke-width="1"/>
+<text x="484" y="184" text-anchor="middle" class="sk">红</text>
+<text x="522" y="177" class="sk">＋ 4.8~6 V</text>
+<text x="522" y="190" class="nt">电源正，中间那根</text>
+<text x="828" y="184" text-anchor="end" class="c">→ 5V（OUT2）</text>
+
+<rect x="458" y="206" width="52" height="26" rx="3" fill="#f97316" stroke="#fbbf24" stroke-width="1"/>
+<text x="484" y="224" text-anchor="middle" class="sk">橙</text>
+<text x="522" y="217" class="sk">S 信号</text>
+<text x="522" y="230" class="nt">PWM，3.3 V 逻辑</text>
+<text x="828" y="224" text-anchor="end" class="c">→ GPIO13 / 14</text>
+
+<text x="458" y="264" class="c">橙（部分厂家用黄）= 信号，可互换，功能完全一样。</text>
+<text x="458" y="286" class="c">口诀：中间红 = 正极；棕 = 地，多半在最外侧。</text>
+<text x="458" y="308" class="nt">地与信号插反：不转或狂抖，先断电再查线。</text>
+
+<!-- ===== 标准二 黑红白 ===== -->
+<rect x="864" y="78" width="392" height="250" rx="8" fill="#0d1622" stroke="#93c5fd" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="878" y="100" class="z" fill="#93c5fd">标准二 · 黑 / 红 / 白（另一批常见）</text>
+
+<rect x="878" y="126" width="52" height="26" rx="3" fill="#1f2937" stroke="#94a3b8" stroke-width="1"/>
+<text x="904" y="144" text-anchor="middle" class="sk" fill="#e2e8f0">黑</text>
+<text x="942" y="137" class="sk">GND（−）</text>
+<text x="942" y="150" class="nt">电源地 / 回流</text>
+<text x="1238" y="144" text-anchor="end" class="c">→ 公共地</text>
+
+<rect x="878" y="166" width="52" height="26" rx="3" fill="#ef4444" stroke="#fca5a5" stroke-width="1"/>
+<text x="904" y="184" text-anchor="middle" class="sk">红</text>
+<text x="942" y="177" class="sk">＋ 4.8~6 V</text>
+<text x="942" y="190" class="nt">电源正，中间那根</text>
+<text x="1238" y="184" text-anchor="end" class="c">→ 5V（OUT2）</text>
+
+<rect x="878" y="206" width="52" height="26" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+<text x="904" y="224" text-anchor="middle" class="sk" fill="#0b111a">白</text>
+<text x="942" y="217" class="sk">S 信号</text>
+<text x="942" y="230" class="nt">PWM，3.3 V 逻辑</text>
+<text x="1238" y="224" text-anchor="end" class="c">→ GPIO13 / 14</text>
+
+<text x="878" y="264" class="c">白或灰 = 信号；红 = 正极；黑 = 地。</text>
+<text x="878" y="286" class="c">黑线在别处常当负极，这里它就是 GND，别当信号用。</text>
+<text x="878" y="308" class="nt">同型号不同批次也可能换色：认线不认色。</text>
+
+<!-- ===== ② 本车怎么接 ===== -->
+<rect x="444" y="344" width="812" height="294" rx="8" fill="#0d1622" stroke="#2dd4bf" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="458" y="368" class="z" fill="#2dd4bf">② 本车怎么接 · 舵机 A / B 完全相同</text>
+
+<text x="458" y="396" class="h">线名</text>
+<text x="640" y="396" class="h">接到</text>
+<text x="900" y="396" class="h">说明</text>
+<line x1="458" y1="404" x2="1242" y2="404" stroke="#1f2f3f"/>
+
+<text x="458" y="428" class="sk">S 信号（橙 / 黄 / 白）</text>
+<text x="640" y="428" class="sk">A → GPIO13　B → GPIO14</text>
+<text x="900" y="428" class="c">50 Hz，500~2500 µs；上电默认回中心</text>
+<line x1="458" y1="440" x2="1242" y2="440" stroke="#16222f"/>
+
+<text x="458" y="466" class="sk">＋ 正极（红，中间那根）</text>
+<text x="640" y="466" class="sk">OUT2 5V（与功放/超声同路）</text>
+<text x="900" y="466" class="c">就近并 470~1000 µF 电解，耐压 ≥10 V</text>
+<line x1="458" y1="478" x2="1242" y2="478" stroke="#16222f"/>
+
+<text x="458" y="504" class="sk">− 地（棕 / 黑）</text>
+<text x="640" y="504" class="sk">公共地（与 5V 取同一点）</text>
+<text x="900" y="504" class="c">不共地 = 抖动、乱转、角度漂</text>
+<line x1="458" y1="516" x2="1242" y2="516" stroke="#1f2f3f"/>
+
+<text x="458" y="544" class="c">堵转峰值 1.5~2 A（MG90S 类）：两只同时动按 3 A 设计 5V 支路，不要从主板 3V3 取电。</text>
+<text x="458" y="568" class="c">信号只吃 3.3 V 逻辑电平；GPIO13/14 仅做 LEDC PWM 输出，不与其他外设抢脚。</text>
+<text x="458" y="592" class="c">两路舵机电源各自就近去耦，别串在同一根细线上；地线回到 5V 的同一个分线点。</text>
+<text x="458" y="616" class="nt">固件：GIMBAL_ENABLE=1 只初始化、不做闭环；16/17/18 已归彩屏，舵机固定 13/14。详见 05-接线文档 §2.11。</text>
+
+<!-- ===== ③ 插反的代价 ===== -->
+<rect x="24" y="654" width="1232" height="180" rx="8" fill="#111a25" stroke="#f472b6" stroke-width="1.2"/>
+<text x="38" y="678" class="z" fill="#f9a8d4">③ 插反的代价 · 通电前先确认线序</text>
+
+<text x="38" y="706" class="w">红（+）插进 GND：5 V 对地短路 → 降压模块过流、主控重启</text>
+<text x="38" y="728" class="w">红（+）插进 S：5 V 灌进 GPIO13 / 14 → 烧主控引脚</text>
+<text x="648" y="706" class="w">S 与 GND 互换：信号被拉死 → 不转、狂抖、发热</text>
+<text x="648" y="728" class="w">＋ 接 3.3 V：扭力不足、抖动，堵转电流反而更大</text>
+
+<text x="38" y="758" class="c">识别口诀：中间红 = 正极；最外侧多半是地；剩下那根是信号。</text>
+<text x="38" y="782" class="c">拿不准：先看舵机壳 / 插头上的 S、+、− 丝印；无丝印就用万用表通断档，找与舵机电路板大电容负极相连的那根 —— 那是 GND。</text>
+<text x="38" y="806" class="nt">换舵机或换批次只换线色，不换插头针位；插头按外壳卡扣形状对插，不要硬掰。</text>
+<text x="38" y="824" class="nt">参考：05-接线文档 §2.11　·　接线总图：主控-ESP32-S3.svg</text>
+</svg>

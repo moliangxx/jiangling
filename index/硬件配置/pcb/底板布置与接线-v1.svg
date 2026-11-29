@@ -1,0 +1,478 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="1860" viewBox="0 0 1140 1860" font-family="Microsoft YaHei, Segoe UI, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+<rect width="1140" height="1860" fill="#fff"/>
+<text x="28.0" y="28.0" font-size="18.0" text-anchor="start" fill="#222" font-weight="bold">江灵小车 · 电源分配底板（转接板）布置与接线示意  v1</text>
+<text x="28.0" y="50.0" font-size="9.5" text-anchor="start" fill="#555" font-weight="normal">单位 mm ｜ 尺寸来源：主控 44Pin 图 / 降压模块单图 / 底板布局图 v4 / 手绘草图；逐值标出处，冲突不取一，单列于下方「① 冲突」</text>
+<rect x="324.8" y="70.0" width="515.2" height="728.0" rx="0.0" fill="#eef8ee" stroke="#1f7a1f" stroke-width="1.6"/>
+<rect x="207.2" y="400.4" width="117.6" height="207.2" rx="0.0" fill="#eef8ee" stroke="#1f7a1f" stroke-width="1.6"/>
+<rect x="840.0" y="400.4" width="117.6" height="207.2" rx="0.0" fill="#eef8ee" stroke="#1f7a1f" stroke-width="1.6"/>
+<text x="266.0" y="587.4" font-size="7.2" text-anchor="middle" fill="#1f7a1f" font-weight="normal">左凸台 21×37</text>
+<text x="898.8" y="587.4" font-size="7.2" text-anchor="middle" fill="#1f7a1f" font-weight="normal">右凸台 21×37</text>
+<circle cx="347.2" cy="775.6" r="9.0" fill="#fff" stroke="#1f7a1f" stroke-width="1.1"/>
+<circle cx="817.6" cy="775.6" r="9.0" fill="#fff" stroke="#1f7a1f" stroke-width="1.1"/>
+<circle cx="347.2" cy="92.4" r="9.0" fill="#fff" stroke="#1f7a1f" stroke-width="1.1"/>
+<circle cx="817.6" cy="92.4" r="9.0" fill="#fff" stroke="#1f7a1f" stroke-width="1.1"/>
+<rect x="504.0" y="366.8" width="156.8" height="364.0" rx="0.0" fill="#dfeeff" stroke="#1f5fa8" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="582.4" y="375.8" font-size="6.4" text-anchor="middle" fill="#1f5fa8" font-weight="normal">U1 主控 28×65 · 2×22P（v4·待实物复核）</text>
+<rect x="540.4" y="697.2" width="84.0" height="100.8" rx="0.0" fill="#eef4ff" stroke="#1f5fa8" stroke-width="1.0" stroke-dasharray="3 2"/>
+<text x="498.4" y="763.3" font-size="6.2" text-anchor="end" fill="#1f5fa8" font-weight="normal">USB 15×18（v4·待复核）</text>
+<rect x="358.4" y="75.6" width="332.1" height="252.0" rx="0.0" fill="#fff4dc" stroke="#a86b00" stroke-width="1.2"/>
+<text x="524.4" y="295.1" font-size="7.0" text-anchor="middle" fill="#a86b00" font-weight="normal">U3 降压 DCP3512  59.3×45（v4/单图 · 已裁决）</text>
+<rect x="394.8" y="334.3" width="56.0" height="25.8" rx="0.0" fill="#ffe0a3" stroke="#a86b00" stroke-width="0.9"/>
+<text x="422.8" y="348.9" font-size="7.0" text-anchor="middle" fill="#7a4d00" font-weight="normal">3.3V</text>
+<rect x="457.5" y="334.3" width="56.0" height="25.8" rx="0.0" fill="#ffe0a3" stroke="#a86b00" stroke-width="0.9"/>
+<text x="485.5" y="348.9" font-size="7.0" text-anchor="middle" fill="#7a4d00" font-weight="normal">5V</text>
+<rect x="520.2" y="334.3" width="56.0" height="25.8" rx="0.0" fill="#ffe0a3" stroke="#a86b00" stroke-width="0.9"/>
+<text x="548.2" y="348.9" font-size="7.0" text-anchor="middle" fill="#7a4d00" font-weight="normal">12V</text>
+<rect x="583.0" y="334.3" width="56.0" height="25.8" rx="0.0" fill="#ffe0a3" stroke="#a86b00" stroke-width="0.9"/>
+<text x="611.0" y="348.9" font-size="7.0" text-anchor="middle" fill="#7a4d00" font-weight="normal">ADJ</text>
+<text x="524.4" y="314.2" font-size="6.6" text-anchor="middle" fill="#7a4d00" font-weight="normal">四路输出端子 每路 10 宽 / 2 针 · 四路共≈46.3（草图）</text>
+<rect x="632.8" y="86.8" width="44.8" height="53.2" rx="0.0" fill="#ffd6d6" stroke="#a83232" stroke-width="0.9"/>
+<text x="655.2" y="102.5" font-size="6.4" text-anchor="middle" fill="#a83232" font-weight="normal">VIN+</text>
+<text x="655.2" y="126.0" font-size="6.4" text-anchor="middle" fill="#a83232" font-weight="normal">VIN−</text>
+<text x="623.8" y="156.2" font-size="6.2" text-anchor="end" fill="#a83232" font-weight="normal">VIN 6~30V（单图）</text>
+<rect x="694.4" y="350.0" width="89.6" height="100.8" rx="0.0" fill="#e7f0e7" stroke="#2f6b2f" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="739.2" y="464.2" font-size="6.8" text-anchor="middle" fill="#2f6b2f" font-weight="normal">U2 音频 16×18（草图）</text>
+<rect x="221.2" y="443.7" width="100.8" height="120.2" rx="0.0" fill="#f3e8ff" stroke="#6b3fa0" stroke-width="1.2"/>
+<text x="271.6" y="449.7" font-size="7.0" text-anchor="middle" fill="#6b3fa0" font-weight="normal">U4 驱动</text>
+<text x="271.6" y="547.1" font-size="5.6" text-anchor="middle" fill="#6b3fa0" font-weight="normal">焊盘 20.32×15.24（v4）</text>
+<text x="271.6" y="559.4" font-size="5.6" text-anchor="middle" fill="#6b3fa0" font-weight="normal">模块 18×21.5（草图）</text>
+<rect x="842.8" y="443.7" width="100.8" height="120.2" rx="0.0" fill="#f3e8ff" stroke="#6b3fa0" stroke-width="1.2"/>
+<text x="893.2" y="449.7" font-size="7.0" text-anchor="middle" fill="#6b3fa0" font-weight="normal">U5 驱动</text>
+<text x="893.2" y="547.1" font-size="5.6" text-anchor="middle" fill="#6b3fa0" font-weight="normal">焊盘 20.32×15.24（v4）</text>
+<text x="893.2" y="559.4" font-size="5.6" text-anchor="middle" fill="#6b3fa0" font-weight="normal">模块 18×21.5（草图）</text>
+<circle cx="228.9" cy="443.9" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="443.9" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="447.0" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">1</text>
+<text x="318.2" y="447.0" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">9</text>
+<circle cx="228.9" cy="458.1" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="458.1" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="461.2" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">2</text>
+<text x="318.2" y="461.2" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">10</text>
+<circle cx="228.9" cy="472.4" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="472.4" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="475.4" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">3</text>
+<text x="318.2" y="475.4" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">11</text>
+<circle cx="228.9" cy="486.6" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="486.6" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="489.7" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">4</text>
+<text x="318.2" y="489.7" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">12</text>
+<circle cx="228.9" cy="500.8" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="500.8" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="503.9" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">5</text>
+<text x="318.2" y="503.9" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">13</text>
+<circle cx="228.9" cy="515.0" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="515.0" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="518.1" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">6</text>
+<text x="318.2" y="518.1" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">14</text>
+<circle cx="228.9" cy="529.3" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="529.3" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="532.3" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">7</text>
+<text x="318.2" y="532.3" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">15</text>
+<circle cx="228.9" cy="543.5" r="1.5" fill="#6b3fa0"/>
+<circle cx="314.3" cy="543.5" r="1.5" fill="#6b3fa0"/>
+<text x="232.8" y="546.6" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">8</text>
+<text x="318.2" y="546.6" font-size="5.4" text-anchor="start" fill="#4a1f7a" font-weight="normal">16</text>
+<circle cx="941.5" cy="443.9" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="443.9" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="447.0" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">1</text>
+<text x="850.8" y="447.0" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">9</text>
+<circle cx="941.5" cy="458.1" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="458.1" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="461.2" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">2</text>
+<text x="850.8" y="461.2" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">10</text>
+<circle cx="941.5" cy="472.4" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="472.4" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="475.4" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">3</text>
+<text x="850.8" y="475.4" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">11</text>
+<circle cx="941.5" cy="486.6" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="486.6" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="489.7" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">4</text>
+<text x="850.8" y="489.7" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">12</text>
+<circle cx="941.5" cy="500.8" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="500.8" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="503.9" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">5</text>
+<text x="850.8" y="503.9" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">13</text>
+<circle cx="941.5" cy="515.0" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="515.0" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="518.1" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">6</text>
+<text x="850.8" y="518.1" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">14</text>
+<circle cx="941.5" cy="529.3" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="529.3" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="532.3" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">7</text>
+<text x="850.8" y="532.3" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">15</text>
+<circle cx="941.5" cy="543.5" r="1.5" fill="#6b3fa0"/>
+<circle cx="854.7" cy="543.5" r="1.5" fill="#6b3fa0"/>
+<text x="937.6" y="546.6" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">8</text>
+<text x="850.8" y="546.6" font-size="5.4" text-anchor="end" fill="#4a1f7a" font-weight="normal">16</text>
+<rect x="224.4" y="481.3" width="9.0" height="53.2" fill="#333"/>
+<rect x="937.0" y="481.3" width="9.0" height="53.2" fill="#333"/>
+<line x1="228.9" y1="482.2" x2="246.4" y2="436.2" stroke="#000" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="266.0" y="410.5" font-size="6.4" text-anchor="middle" fill="#000" font-weight="bold">镂空槽 9.5×1.6</text>
+<text x="266.0" y="426.2" font-size="6.0" text-anchor="middle" fill="#333" font-weight="normal">脚 4~7 穿板不接</text>
+<rect x="336.0" y="646.5" width="33.6" height="113.8" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="352.8" y="749.0" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="377.4" y="749.0" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">GND</text>
+<circle cx="352.8" cy="753.2" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="734.8" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="377.4" y="734.8" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">3V3</text>
+<circle cx="352.8" cy="739.0" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="720.6" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="377.4" y="720.6" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">SPI_SCLK GP12</text>
+<circle cx="352.8" cy="724.8" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="706.3" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">4</text>
+<text x="377.4" y="706.3" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">SPI_SDA GP11</text>
+<circle cx="352.8" cy="710.5" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="692.1" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">5</text>
+<text x="377.4" y="692.1" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">RESET GP14</text>
+<circle cx="352.8" cy="696.3" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="677.9" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">6</text>
+<text x="377.4" y="677.9" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">DC GP13</text>
+<circle cx="352.8" cy="682.1" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="663.7" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">7</text>
+<text x="377.4" y="663.7" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">CS GP10</text>
+<circle cx="352.8" cy="667.9" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="649.4" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">8</text>
+<text x="377.4" y="649.4" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">BLK GP9</text>
+<circle cx="352.8" cy="653.6" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="767.8" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J3 屏 8P</text>
+<rect x="336.0" y="577.6" width="33.6" height="42.7" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="352.8" y="609.0" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="377.4" y="609.0" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">+5V</text>
+<circle cx="352.8" cy="613.2" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="594.8" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="377.4" y="594.8" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">SERVO_PAN GP16</text>
+<circle cx="352.8" cy="599.0" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="580.6" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="377.4" y="580.6" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">GND</text>
+<circle cx="352.8" cy="584.8" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="627.8" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J5a 舵机1 3P</text>
+<rect x="336.0" y="518.8" width="33.6" height="42.7" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="352.8" y="550.2" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="377.4" y="550.2" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">+5V</text>
+<circle cx="352.8" cy="554.4" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="536.0" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="377.4" y="536.0" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">SERVO_TILT GP17</text>
+<circle cx="352.8" cy="540.2" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="521.8" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="377.4" y="521.8" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">GND</text>
+<circle cx="352.8" cy="526.0" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="569.0" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J5b 舵机2 3P</text>
+<rect x="336.0" y="448.6" width="33.6" height="56.9" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="352.8" y="494.2" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="377.4" y="494.2" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">+5V</text>
+<circle cx="352.8" cy="498.4" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="480.0" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="377.4" y="480.0" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">TRIG GP18</text>
+<circle cx="352.8" cy="484.2" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="465.8" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="377.4" y="465.8" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">ECHO GP21</text>
+<circle cx="352.8" cy="470.0" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="451.5" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">4</text>
+<text x="377.4" y="451.5" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">GND</text>
+<circle cx="352.8" cy="455.7" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="513.0" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J6 超声 4P</text>
+<rect x="336.0" y="387.0" width="33.6" height="56.9" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="352.8" y="432.6" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="377.4" y="432.6" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">AO(空)</text>
+<circle cx="352.8" cy="436.8" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="418.4" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="377.4" y="418.4" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">DO GP15</text>
+<circle cx="352.8" cy="422.6" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="404.2" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="377.4" y="404.2" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">GND</text>
+<circle cx="352.8" cy="408.4" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="389.9" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">4</text>
+<text x="377.4" y="389.9" font-size="6.4" text-anchor="start" fill="#333" font-weight="normal">VCC 3V3_AUX</text>
+<circle cx="352.8" cy="394.1" r="1.4" fill="#8a6d00"/>
+<text x="352.8" y="451.4" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J7 红外 4P</text>
+<rect x="795.2" y="703.4" width="33.6" height="56.9" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="812.0" y="749.0" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="786.2" y="749.0" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">+5V</text>
+<circle cx="812.0" cy="753.2" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="734.8" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="786.2" y="734.8" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">TX GP20</text>
+<circle cx="812.0" cy="739.0" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="720.6" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="786.2" y="720.6" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">RX GP19</text>
+<circle cx="812.0" cy="724.8" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="706.3" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">4</text>
+<text x="786.2" y="706.3" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">GND</text>
+<circle cx="812.0" cy="710.5" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="767.8" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J8 副板 4P</text>
+<rect x="795.2" y="650.4" width="33.6" height="42.7" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="812.0" y="681.8" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="786.2" y="681.8" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">VBAT</text>
+<circle cx="812.0" cy="686.0" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="667.6" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="786.2" y="667.6" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">S GP8/ADC</text>
+<circle cx="812.0" cy="671.8" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="653.4" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="786.2" y="653.4" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">GND</text>
+<circle cx="812.0" cy="657.6" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="700.6" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J9 分压 3P</text>
+<rect x="795.2" y="551.8" width="33.6" height="85.3" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.9"/>
+<text x="812.0" y="625.8" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="786.2" y="625.8" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">+5V</text>
+<circle cx="812.0" cy="630.0" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="611.6" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="786.2" y="611.6" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">+5V</text>
+<circle cx="812.0" cy="615.8" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="597.4" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="786.2" y="597.4" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">GND</text>
+<circle cx="812.0" cy="601.6" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="583.1" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">4</text>
+<text x="786.2" y="583.1" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">GND</text>
+<circle cx="812.0" cy="587.3" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="568.9" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">5</text>
+<text x="786.2" y="568.9" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">3V3</text>
+<circle cx="812.0" cy="573.1" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="554.7" font-size="4.8" text-anchor="middle" fill="#6b5500" font-weight="normal">6</text>
+<text x="786.2" y="554.7" font-size="6.4" text-anchor="end" fill="#333" font-weight="normal">3V3</text>
+<circle cx="812.0" cy="558.9" r="1.4" fill="#8a6d00"/>
+<text x="812.0" y="644.6" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J10 母线 6P</text>
+<rect x="728.0" y="92.4" width="44.8" height="44.8" rx="0.0" fill="#ffd6d6" stroke="#a83232" stroke-width="1.0"/>
+<text x="750.4" y="148.4" font-size="7.0" text-anchor="middle" fill="#a83232" font-weight="bold">J1 XT60</text>
+<text x="748.2" y="98.6" font-size="6.0" text-anchor="middle" fill="#a83232" font-weight="normal">1=VBAT</text>
+<text x="748.2" y="117.6" font-size="6.0" text-anchor="middle" fill="#a83232" font-weight="normal">2=GND</text>
+<line x1="764.4" y1="203.3" x2="778.4" y2="107.0" stroke="#c00000" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="779.4" y="110.0" font-size="8.4" fill="#c00000" font-weight="bold">★</text>
+<text x="700.0" y="169.7" font-size="7.4" text-anchor="start" fill="#c00000" font-weight="bold">★ 测压取样点</text>
+<text x="700.0" y="189.8" font-size="6.4" text-anchor="start" fill="#c00000" font-weight="normal">板上 VBAT 铜皮 · J1 正端之后</text>
+<text x="700.0" y="208.9" font-size="6.2" text-anchor="start" fill="#c00000" font-weight="normal">电池引线端读数 − 此处读数</text>
+<text x="700.0" y="226.8" font-size="6.2" text-anchor="start" fill="#c00000" font-weight="normal">= 线束+开关+接插件的压降</text>
+<text x="786.2" y="715.1" font-size="5.8" text-anchor="end" fill="#c00000" font-weight="normal">① 接取样点</text>
+<rect x="694.0" y="378.0" width="14.2" height="33.6" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.8"/>
+<text x="701.1" y="402.6" font-size="5.0" text-anchor="middle" fill="#6b5500" font-weight="normal">1</text>
+<text x="706.7" y="370.2" font-size="5.8" text-anchor="start" fill="#333" font-weight="normal" transform="rotate(-90 706.7 370.2)">LRCLK GP4</text>
+<rect x="708.2" y="378.0" width="14.2" height="33.6" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.8"/>
+<text x="715.3" y="402.6" font-size="5.0" text-anchor="middle" fill="#6b5500" font-weight="normal">2</text>
+<text x="720.9" y="370.2" font-size="5.8" text-anchor="start" fill="#333" font-weight="normal" transform="rotate(-90 720.9 370.2)">BCLK GP5</text>
+<rect x="722.5" y="378.0" width="14.2" height="33.6" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.8"/>
+<text x="729.6" y="402.6" font-size="5.0" text-anchor="middle" fill="#6b5500" font-weight="normal">3</text>
+<text x="735.2" y="370.2" font-size="5.8" text-anchor="start" fill="#333" font-weight="normal" transform="rotate(-90 735.2 370.2)">DIN GP6</text>
+<rect x="736.7" y="378.0" width="14.2" height="33.6" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.8"/>
+<text x="743.8" y="402.6" font-size="5.0" text-anchor="middle" fill="#6b5500" font-weight="normal">4</text>
+<text x="749.4" y="370.2" font-size="5.8" text-anchor="start" fill="#333" font-weight="normal" transform="rotate(-90 749.4 370.2)">DOUT GP7</text>
+<rect x="750.9" y="378.0" width="14.2" height="33.6" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.8"/>
+<text x="758.0" y="402.6" font-size="5.0" text-anchor="middle" fill="#6b5500" font-weight="normal">5</text>
+<text x="763.6" y="370.2" font-size="5.8" text-anchor="start" fill="#333" font-weight="normal" transform="rotate(-90 763.6 370.2)">CLK(空)</text>
+<rect x="765.1" y="378.0" width="14.2" height="33.6" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.8"/>
+<text x="772.2" y="402.6" font-size="5.0" text-anchor="middle" fill="#6b5500" font-weight="normal">6</text>
+<text x="777.8" y="370.2" font-size="5.8" text-anchor="start" fill="#333" font-weight="normal" transform="rotate(-90 777.8 370.2)">GND</text>
+<rect x="779.4" y="378.0" width="14.2" height="33.6" rx="0.0" fill="#fff2bb" stroke="#8a6d00" stroke-width="0.8"/>
+<text x="786.5" y="402.6" font-size="5.0" text-anchor="middle" fill="#6b5500" font-weight="normal">7</text>
+<text x="792.1" y="370.2" font-size="5.8" text-anchor="start" fill="#333" font-weight="normal" transform="rotate(-90 792.1 370.2)">+5V</text>
+<text x="744.2" y="322.0" font-size="7.0" text-anchor="middle" fill="#8a6d00" font-weight="bold">J4 音频 7P</text>
+<text x="526.4" y="423.4" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">3V3</text>
+<text x="638.4" y="423.4" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GND</text>
+<circle cx="518.4" cy="427.3" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="427.3" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="437.6" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">3V3</text>
+<text x="638.4" y="437.6" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO43</text>
+<circle cx="518.4" cy="441.5" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="441.5" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="451.8" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">RST</text>
+<text x="638.4" y="451.8" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO44</text>
+<circle cx="518.4" cy="455.7" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="455.7" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="466.0" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO4</text>
+<text x="638.4" y="466.0" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO1</text>
+<circle cx="518.4" cy="470.0" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="470.0" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="480.3" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO5</text>
+<text x="638.4" y="480.3" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO2</text>
+<circle cx="518.4" cy="484.2" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="484.2" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="494.5" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO6</text>
+<text x="638.4" y="494.5" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO42</text>
+<circle cx="518.4" cy="498.4" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="498.4" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="508.7" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO7</text>
+<text x="638.4" y="508.7" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO41</text>
+<circle cx="518.4" cy="512.6" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="512.6" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="522.9" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO15</text>
+<text x="638.4" y="522.9" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO40</text>
+<circle cx="518.4" cy="526.8" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="526.8" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="537.2" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO16</text>
+<text x="638.4" y="537.2" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO39</text>
+<circle cx="518.4" cy="541.1" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="541.1" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="551.4" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO17</text>
+<text x="638.4" y="551.4" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO38</text>
+<circle cx="518.4" cy="555.3" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="555.3" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="565.6" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO18</text>
+<text x="638.4" y="565.6" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO37</text>
+<circle cx="518.4" cy="569.5" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="569.5" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="579.8" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO8</text>
+<text x="638.4" y="579.8" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO36</text>
+<circle cx="518.4" cy="583.7" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="583.7" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="594.0" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO3</text>
+<text x="638.4" y="594.0" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO35</text>
+<circle cx="518.4" cy="598.0" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="598.0" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="608.3" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO46</text>
+<text x="638.4" y="608.3" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO0</text>
+<circle cx="518.4" cy="612.2" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="612.2" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="622.5" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO9</text>
+<text x="638.4" y="622.5" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO45</text>
+<circle cx="518.4" cy="626.4" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="626.4" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="636.7" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO10</text>
+<text x="638.4" y="636.7" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO48</text>
+<circle cx="518.4" cy="640.6" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="640.6" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="650.9" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO11</text>
+<text x="638.4" y="650.9" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO47</text>
+<circle cx="518.4" cy="654.9" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="654.9" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="665.2" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO12</text>
+<text x="638.4" y="665.2" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO21</text>
+<circle cx="518.4" cy="669.1" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="669.1" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="679.4" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO13</text>
+<text x="638.4" y="679.4" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO20</text>
+<circle cx="518.4" cy="683.3" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="683.3" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="693.6" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GPIO14</text>
+<text x="638.4" y="693.6" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GPIO19</text>
+<circle cx="518.4" cy="697.5" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="697.5" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="707.8" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">5VIN</text>
+<text x="638.4" y="707.8" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GND</text>
+<circle cx="518.4" cy="711.8" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="711.8" r="1.5" fill="#1f5fa8"/>
+<text x="526.4" y="722.1" font-size="5.9" text-anchor="end" fill="#1f5fa8" font-weight="normal">GND</text>
+<text x="638.4" y="722.1" font-size="5.9" text-anchor="start" fill="#1f5fa8" font-weight="normal">GND</text>
+<circle cx="518.4" cy="726.0" r="1.5" fill="#1f5fa8"/>
+<circle cx="646.4" cy="726.0" r="1.5" fill="#1f5fa8"/>
+<text x="582.4" y="677.6" font-size="5.6" text-anchor="middle" fill="#1f5fa8" font-weight="bold">J2 2×22P</text>
+<line x1="324.8" y1="828.8" x2="840.0" y2="828.8" stroke="#777" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="582.4" y="818.2" font-size="7.4" text-anchor="middle" fill="#777" font-weight="normal">92（草图 · 硬约束）</text>
+<line x1="162.4" y1="798.0" x2="162.4" y2="70.0" stroke="#777" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="155.7" y="434.0" font-size="7.4" text-anchor="middle" fill="#777" font-weight="normal" transform="rotate(-90 155.7 434.0)">130（建议值 · 待实测确认）</text>
+<line x1="207.2" y1="630.0" x2="324.8" y2="630.0" stroke="#777" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="266.0" y="637.8" font-size="7.4" text-anchor="middle" fill="#777" font-weight="normal">21（推导 18+2.54+余量）</text>
+<line x1="187.6" y1="607.6" x2="187.6" y2="400.4" stroke="#777" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="182.0" y="504.0" font-size="7.4" text-anchor="middle" fill="#777" font-weight="normal" transform="rotate(-90 182.0 504.0)">37（草图）</text>
+<line x1="207.2" y1="870.8" x2="957.6" y2="870.8" stroke="#b00020" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="582.4" y="883.1" font-size="7.4" text-anchor="middle" fill="#b00020" font-weight="normal">134 含凸台（待核实轮距净宽）</text>
+<line x1="324.8" y1="372.4" x2="324.8" y2="400.4" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="3 2"/>
+<line x1="207.2" y1="372.4" x2="207.2" y2="400.4" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="3 2"/>
+<line x1="207.2" y1="372.4" x2="324.8" y2="372.4" stroke="#bbb" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="3 2"/>
+<text x="266.0" y="364.6" font-size="6.6" text-anchor="middle" fill="#777" font-weight="normal">6（草图 · 含义待确认）</text>
+<line x1="518.4" y1="417.2" x2="646.4" y2="417.2" stroke="#1f5fa8" stroke-width="0.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="582.4" y="403.8" font-size="7.4" text-anchor="middle" fill="#1f5fa8" font-weight="normal">22.86（44Pin 图 · 打样前需实物复核）</text>
+<text x="207.2" y="904.4" font-size="7.0" text-anchor="start" fill="#1f7a1f" font-weight="normal">4×M3 Ø3.2 内缩 4（v4）</text>
+<text x="28.0" y="940.0" font-size="14.0" text-anchor="start" fill="#222" font-weight="bold">走线示意（电源主干 + 信号束）</text>
+<text x="28.0" y="958.0" font-size="9.0" text-anchor="start" fill="#555" font-weight="normal">线宽按 IPC-2221 外层 1oz / 10℃ 温升推算；粗线=电源主干，细线=信号。此段表达拓扑与线宽，物理位置见上图。</text>
+<rect x="28" y="972" width="5" height="62.0" fill="#d62828"/>
+<text x="42.0" y="982.0" font-size="10.0" text-anchor="start" fill="#d62828" font-weight="bold">VBAT  2.0 mm</text>
+<text x="215.0" y="982.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">J1 XT60 ─┬─ U3 VIN+</text>
+<text x="215.0" y="996.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">          ├─ U4 ① VM（左凸台）</text>
+<text x="215.0" y="1011.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">          ├─ U5 ① VM（右凸台）</text>
+<text x="215.0" y="1025.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">          └─ J9 ① 电压取样（另引 0.25 细线，不与功率地共段）</text>
+<rect x="28" y="1044" width="5" height="91.0" fill="#e08a00"/>
+<text x="42.0" y="1054.0" font-size="10.0" text-anchor="start" fill="#e08a00" font-weight="bold">+5V  1.0 mm</text>
+<text x="215.0" y="1054.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">U3 5V ─┬─ J2 21 脚 5VIN</text>
+<text x="215.0" y="1068.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">        ├─ J4 ⑦ 功放（就近 100µF）</text>
+<text x="215.0" y="1083.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">        ├─ J5a/J5b ① 舵机（就近 1000µF）</text>
+<text x="215.0" y="1097.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">        ├─ J6 ① 超声</text>
+<text x="215.0" y="1112.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">        ├─ J8 ① 副板（峰值≈500mA）</text>
+<text x="215.0" y="1126.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">        └─ J10 ①② 母线</text>
+<rect x="28" y="1145" width="5" height="47.5" fill="#1f5fa8"/>
+<text x="42.0" y="1155.0" font-size="10.0" text-anchor="start" fill="#1f5fa8" font-weight="bold">+3V3_MCU  0.4 mm</text>
+<text x="215.0" y="1155.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">J2 1/2 脚 3V3 ─┬─ J3 ② 屏</text>
+<text x="215.0" y="1169.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">               └─ U4/U5 ② VCC（逻辑，严禁接 5V）</text>
+<text x="215.0" y="1184.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">               └─ J10 ⑤⑥ 母线</text>
+<rect x="28" y="1202" width="5" height="18.5" fill="#7a4d00"/>
+<text x="42.0" y="1212.5" font-size="10.0" text-anchor="start" fill="#7a4d00" font-weight="bold">+3V3_AUX  0.3 mm</text>
+<text x="215.0" y="1212.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">U3 3.3V ── J7 ④ 红外 VCC（严禁与 +3V3_MCU 并联：两稳压器对顶）</text>
+<rect x="28" y="1231" width="5" height="33.0" fill="#c00000"/>
+<text x="42.0" y="1241.0" font-size="10.0" text-anchor="start" fill="#c00000" font-weight="bold">测压支路  0.25 mm</text>
+<text x="215.0" y="1241.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">★取样点（J1 正端 VBAT 铜皮）── J9 ① VBAT ── 5:1 分压 ── J9 ② S ── GPIO8(ADC1_CH7)</text>
+<text x="215.0" y="1255.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">J9 ③ GND 回 J1 负极焊盘（取样点与回流点同一焊盘组，避免地偏移叠加）</text>
+<rect x="28" y="1274" width="5" height="18.5" fill="#333"/>
+<text x="42.0" y="1284.0" font-size="10.0" text-anchor="start" fill="#333" font-weight="bold">GND / PGND  2.0 mm</text>
+<text x="215.0" y="1284.0" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">J1 2 脚 = 唯一单点汇合处；电机回流走顶层，底层在该区挖空，不穿逻辑地</text>
+<rect x="28" y="1302" width="5" height="18.5" fill="#2f6b2f"/>
+<text x="42.0" y="1312.5" font-size="10.0" text-anchor="start" fill="#2f6b2f" font-weight="bold">信号  0.25 mm</text>
+<text x="215.0" y="1312.5" font-size="9.0" text-anchor="start" fill="#333" font-weight="normal">屏 SPI×6 / I2S×4 / 驱动控制×8 / 超声×2 / 舵机×2 / 红外×1 / 副板 UART×2（TX↔RX 交叉）</text>
+<text x="28.0" y="1371.0" font-size="13.0" text-anchor="start" fill="#222" font-weight="bold">U4 / U5 驱动引脚详图（U5 为镜像）</text>
+<text x="28.0" y="1387.0" font-size="8.8" text-anchor="start" fill="#555" font-weight="normal">上排 = 电源排（1~8，朝凸台外缘）　下排 = 控制排（9~16，朝板内）　脚 4~7（AO1/AO2/BO2/BO1）板面镂空槽 9.5×1.6 让四脚穿过，不焊不接；排母拆成 1×3 + 1×1 + 1×8</text>
+<rect x="34" y="1407" width="100" height="34" rx="3" fill="#f7e9e9" stroke="#6b3fa0"/>
+<text x="84.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 1</text>
+<text x="84.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">VM</text>
+<rect x="142" y="1407" width="100" height="34" rx="3" fill="#f7e9e9" stroke="#6b3fa0"/>
+<text x="192.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 2</text>
+<text x="192.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">VCC</text>
+<rect x="250" y="1407" width="100" height="34" rx="3" fill="#f7e9e9" stroke="#6b3fa0"/>
+<text x="300.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 3</text>
+<text x="300.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">GND</text>
+<rect x="358" y="1407" width="100" height="34" rx="3" fill="#ffe0e0" stroke="#6b3fa0"/>
+<text x="408.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 4</text>
+<text x="408.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">AO1</text>
+<rect x="466" y="1407" width="100" height="34" rx="3" fill="#ffe0e0" stroke="#6b3fa0"/>
+<text x="516.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 5</text>
+<text x="516.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">AO2</text>
+<rect x="574" y="1407" width="100" height="34" rx="3" fill="#ffe0e0" stroke="#6b3fa0"/>
+<text x="624.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 6</text>
+<text x="624.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">BO2</text>
+<rect x="682" y="1407" width="100" height="34" rx="3" fill="#ffe0e0" stroke="#6b3fa0"/>
+<text x="732.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 7</text>
+<text x="732.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">BO1</text>
+<rect x="790" y="1407" width="100" height="34" rx="3" fill="#f7e9e9" stroke="#6b3fa0"/>
+<text x="840.0" y="1421.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 8</text>
+<text x="840.0" y="1435.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">GND</text>
+<rect x="34" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="84.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 9</text>
+<text x="84.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">PWMA</text>
+<rect x="142" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="192.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 10</text>
+<text x="192.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">AIN2</text>
+<rect x="250" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="300.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 11</text>
+<text x="300.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">AIN1</text>
+<rect x="358" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="408.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 12</text>
+<text x="408.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">STBY</text>
+<rect x="466" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="516.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 13</text>
+<text x="516.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">BIN1</text>
+<rect x="574" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="624.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 14</text>
+<text x="624.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">BIN2</text>
+<rect x="682" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="732.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 15</text>
+<text x="732.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">PWMB</text>
+<rect x="790" y="1449" width="100" height="34" rx="3" fill="#e9e2f7" stroke="#6b3fa0"/>
+<text x="840.0" y="1463.0" font-size="8.2" text-anchor="middle" fill="#4a1f7a" font-weight="bold">脚 16</text>
+<text x="840.0" y="1477.0" font-size="9.0" text-anchor="middle" fill="#222" font-weight="normal">GND</text>
+<text x="900.0" y="1407.0" font-size="8.6" text-anchor="start" fill="#b00020" font-weight="normal">槽下 4 mm：禁布铜 · 禁放金属件</text>
+<text x="28.0" y="1499.0" font-size="12.0" text-anchor="start" fill="#1f7a1f" font-weight="bold">① 尺寸裁决（依标准尺寸图 v4 / 降压单图；手绘草图让位）</text>
+<text x="38.0" y="1519.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 降压外形 59.3×45 —— 已裁决，依降压单图；草图 57.5 作废</text>
+<text x="38.0" y="1535.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 主控本体 65 —— 已裁决，依布局图 v4；草图 67 作废</text>
+<text x="38.0" y="1551.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· USB 突出段 15×18 —— 已裁决，依 v4；草图 15×7 作废</text>
+<text x="38.0" y="1567.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 驱动焊盘 20.32×15.24 —— 已裁决，依 v4；草图 15×21 作废</text>
+<text x="38.0" y="1583.0" font-size="9.2" text-anchor="start" fill="#b00020" font-weight="normal">　注：65 / 15×18 / 22.86 在 v4 原图即为「待实测」，采信 ≠ 实测 → 打样前必须实物复核</text>
+<text x="28.0" y="1613.0" font-size="12.0" text-anchor="start" fill="#8a4b00" font-weight="bold">② 待实测（图上不用猜测值画成确定值）</text>
+<text x="38.0" y="1633.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 主体长 130 = 建议值（全部串行需 153 / 并行 130）；宽 92 为草图硬约束</text>
+<text x="38.0" y="1649.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 凸台「6」：距主体上边 6，还是凸台宽 6？草图箭头指向不清</text>
+<text x="38.0" y="1665.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 含凸台总宽 134（92+2×21）：需实测左右轮内侧净宽，不足时凸台缩到 12</text>
+<text x="38.0" y="1681.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· M3 孔位沿用 v4「内缩 4」：(4,4)(88,4)(4,126)(88,126)，需与车体孔位对位</text>
+<text x="38.0" y="1697.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 排母高度：8.5（穿出≈2.5 / 底面净空 4）或 11（穿出≈5 / 净空 7）</text>
+<text x="38.0" y="1713.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 驱动电源排 / 控制排哪侧朝外：本图按「电源排朝凸台外缘」画</text>
+<text x="38.0" y="1729.0" font-size="9.2" text-anchor="start" fill="#333" font-weight="normal">· 四路端子 46.3 与「全 4 路纵高 50」：草图上 50 被框住，疑为改前值</text>
+<text x="28.0" y="1755.0" font-size="12.0" text-anchor="start" fill="#1f7a1f" font-weight="bold">③ 已由标准图 / 文档固定，可直接用</text>
+<text x="38.0" y="1775.0" font-size="9.2" text-anchor="start" fill="#1f7a1f" font-weight="normal">主控 2×22P / 排距 22.86 / 44 针顺序（44Pin 图）｜音频 16×18 单侧 7 针（草图+v4）｜驱动焊盘 20.32×15.24 / 排距 15.24（v4）</text>
+<text x="38.0" y="1792.0" font-size="9.2" text-anchor="start" fill="#1f7a1f" font-weight="normal">降压四路 3.3/5/12/ADJ、VIN 6~30V（单图）｜M3 Ø3.2（v4）｜槽 9.5×1.6 = 8 脚跨距 7.62 + 两侧各 0.9（按 2.54 针距推导）</text>
+<rect x="20" y="1798" width="1100" height="50" rx="5" fill="#b00020" stroke="#7f1d1d" stroke-width="1.5"/>
+<text x="570" y="1819" font-size="15" text-anchor="middle" fill="#ffffff" font-weight="bold">⚠ 本图已过期（v1）：旧接线口径，请勿按此施工</text>
+<text x="570" y="1838" font-size="9.5" text-anchor="middle" fill="#ffe4e6">2026-11-24 定版：彩屏 12/11/16/17/18/21、测速 15、超声 9/10、舵机 13/14、副板裸板 19/20 ｜ 最新接线：pcb/接线图-v3-2026-11-24.svg</text>
+</svg>

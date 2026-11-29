@@ -126,13 +126,13 @@ import com.example.jiangling.main.debug.LogCompose
 private enum class Route {
     // ========== 一级页面（共享同一 TopBar 的切换按钮）==========
     HOME,       // 控制页：方向键盘 + 摄像头 + 状态卡
-    DEBUG,      // 调试页：配网 + 命令发送 + 入口列表
+    DEBUG,      // 调试页：WiFi 列表 + 命令发送 + 入口列表
 
     // ========== 二级页面（从首页 / 调试页进入，TopBar 切换按钮变返回箭头）==========
     DETAIL,     // 详细页：电量、速度、运行状态
     CONTROL,    // 详细操控：横屏专页，视频占位 + 轮盘/云台（无 TopBar）
     LOGS,       // 运行日志：板子推送的日志
-    COMMANDS,   // 命令记录：发送的命令 + ACK 回复
+    COMMANDS,   // 命令记录：发送的命令 + 回执（0x8E / 0x8F）
     CMD_VIEW    // 命令查看：协议命令速查（静态表）
 }
 

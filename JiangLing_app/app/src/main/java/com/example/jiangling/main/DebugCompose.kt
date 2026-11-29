@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,9 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.jiangling.data.MainViewModel
 import androidx.compose.ui.graphics.Color
+import com.example.jiangling.data.log.WireLog
 import com.example.jiangling.util.M
 import com.example.jiangling.util.U
 
@@ -45,11 +49,13 @@ import com.example.jiangling.util.U
  *
  *  布局结构（从上到下，整页可滚动）：
  *  ┌─────────────────────────────────────────────┐
- *  │  命令通道卡片：WiFi 已连接 / 未连接 + 主板 IP   │
- *  ├─────────────────────────────────────────────┤
- *  │  给板子配网卡片（全程 WiFi）                   │
+ *  │  WiFi 卡片（板子 WiFi 列表 + 主板地址）        │
  *  ├─────────────────────────────────────────────┤
  *  │  发送命令卡片：TYPE(HEX) + 参数(DEC) + 发送按钮   │
+ *  ├─────────────────────────────────────────────┤
+ *  │  命令查看入口卡片                             │
+ *  ├─────────────────────────────────────────────┤
+ *  │  收发日志（实时，固定最新 12 条）               │
  *  ├─────────────────────────────────────────────┤
  *  │  入口卡片组：                                │
  *  │    ▶ 详细数据     ▶ 命令记录     ▶ 运行日志  │
@@ -87,10 +93,9 @@ fun DebugScreen(
     val context = LocalContext.current
 
     // ======== 从 ViewModel 读状态 ========
-    val status by viewModel.status.collectAsState()
-    // 命令通道两态（WiFi 已连接 / 未连接）直接读 ViewModel
+    // 发送按钮可用性依赖通道状态（WiFi 已连接才允许发）
     val channel by viewModel.commandChannel.collectAsState()
-    val boardIp by viewModel.boardIp.collectAsState()
+    val wireLines by WireLog.lines.collectAsState()
     val message by viewModel.message.collectAsState()
     val logs by viewModel.logs.collectAsState()
     val commands by viewModel.commands.collectAsState()
@@ -127,37 +132,10 @@ fun DebugScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
 
-        // ==================== 1. 命令通道卡片 ====================
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "命令通道：${channel.label}",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "WiFi 通道（UDP ${M.CMD_PORT} 下行 + TCP ${M.CTRL_PORT} 回程）" +
-                        (boardIp?.let { "；主板 $it" } ?: "；板子地址待 0x87 上报"),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (!status.connected) {
-                    Text(
-                        text = "手机开热点 ${MainViewModel.HOTSPOT_SSID}（板子也连它）：连上后自动建立命令通道；" +
-                            "板子地址以 0x87 上报为准",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // ==================== 2. 给板子配网（唯一 WiFi 入口） ====================
+        // ==================== 1. WiFi（板子保存的 WiFi + 主板地址，唯一 WiFi 入口） ====================
         WifiProvisionCard(viewModel = viewModel)
 
-        // ==================== 2.1 麦克风占用（语音 ↔ AI 对话互斥） ====================
-        MicOccupancyCard(viewModel = viewModel)
-
-        // ==================== 3. 发送命令卡片 ====================
+        // ==================== 2. 发送命令卡片 ====================
         // 边框内部左上角是「命令」标签，下方仅一行：两个输入框 + 圆形发送按钮
         OutlinedCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -229,7 +207,7 @@ fun DebugScreen(
                     Text(
                         text = "最近回执：SEQ ${ack.seq} · ${M.cmdName(ack.kindType)} · ${ack.statusText}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = when (M.ackLevel(ack.status)) {
+                        color = when (ack.level) {
                             0 -> Color(0xFF2E7D32)
                             1 -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> Color(0xFFC62828)
@@ -239,7 +217,50 @@ fun DebugScreen(
             }
         }
 
-        // 4. WiFi 配置卡片（0xC4~0xC7）已下线：模式/凭据/查询统一收敛到上面的「给板子配网」
+        // WiFi 配置卡片（0xC4~0xC7）与配网（0xC8/0xC9/0xCA）均已下线：
+        // 2026-11-28 起凭据只由「添加」直接写板子存储，全部收敛到上面的 WiFi 卡片
+
+        // ==================== 3. 命令查看入口 ====================
+        EntryCard(
+            title = "命令查看",
+            subtitle = "协议命令速查（TYPE / DEC）",
+            onClick = onOpenCmdView
+        )
+
+        // ==================== 4. 收发日志（实时） ====================
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "收发日志（实时）",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { WireLog.clear() }) { Text("清空") }
+                }
+                if (wireLines.isEmpty()) {
+                    Text(
+                        text = "暂无收发记录",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    // 最新在上，固定只显示最新 12 条，完整内容看 Logcat：adb logcat -s JiangLingWire
+                    wireLines.asReversed().take(12).forEach { line ->
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
 
         // ==================== 5. 入口卡片 ====================
         EntryCard(
@@ -251,11 +272,6 @@ fun DebugScreen(
             title = "命令记录",
             subtitle = "共 ${commands.size} 条命令",
             onClick = onOpenCommands
-        )
-        EntryCard(
-            title = "命令查看",
-            subtitle = "协议命令速查（TYPE / DEC）",
-            onClick = onOpenCmdView
         )
         EntryCard(
             title = "运行日志",
@@ -311,7 +327,7 @@ private fun EntryCard(title: String, subtitle: String, onClick: () -> Unit) {
  * - 接受 `D0` / `0xD0` 两种写法，忽略大小写与 `0x` 前缀；
  * - TYPE 三段布局：KIND(bit7-6) + 分区(bit5-4) + 类型(bit3-0)，
  *   调试页只允许发送 **CMD**（`0xC0~0xFF`），取低 6 bit 作为 KIND_TYPE；
- * - `0x00~0xBF` 属于 ACK / LOG / DAT，不是 CMD，拒绝发送；
+ * - `0x00~0xBF` 属于 CMD_EXT / LOG / DAT，不是 CMD，拒绝发送；
  * - 未登记在协议 21 长度范围表（[M.payloadLenRange]）内的 CMD TYPE 拒绝发送；
  * - `0xC5/0xC6` 是变长凭据命令，本卡片无法表达，提示改用下方 WiFi 配置卡片；
  * - 超出 `0xFF` 报错。

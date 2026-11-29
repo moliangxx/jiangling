@@ -1,7 +1,6 @@
-package com.example.jiangling.main.debug
+﻿package com.example.jiangling.main.debug
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +84,10 @@ fun LogCompose(viewModel: MainViewModel, onBack: () -> Unit) {
     val displayedLogs = remember(logs, levelFilter) {
         logs.filter { it.level.equals(levelFilter, ignoreCase = true) }
     }
+
+    // 渲染层相邻重复聚合：连续多条 level 与 content 都相同的日志折成一行 + ×N。
+    // 只影响显示，不改数据库、不改 0x42 解析；key 仍用第一条的 id，滚动身份稳定。
+    val rows = remember(displayedLogs) { displayedLogs.collapseAdjacent() }
 
     // 时间、方向、排序变化时重新查询（日志页首次进入也走这里）
     LaunchedEffect(time, isAfter, sortAsc) {
@@ -212,9 +215,9 @@ fun LogCompose(viewModel: MainViewModel, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),//每条之间间距
                 contentPadding = PaddingValues(bottom = 12.dp)//paddingBottom = 12dp
             ) {
-                // key = it.id：数据库主键，保证每条日志身份唯一，增删时不闪烁
-                items(displayedLogs, key = { it.id }) { log ->
-                    LogItem(log)
+                // key = 聚合行的第一条 id：数据库主键，保证每条日志身份唯一，增删时不闪烁
+                items(rows, key = { it.first.id }) { (log, repeatCount) ->
+                    LogItem(log, repeatCount)
                 }
             }
         }
@@ -246,15 +249,40 @@ fun LogCompose(viewModel: MainViewModel, onBack: () -> Unit) {
 }
 
 // ======================================================================
+//  相邻重复聚合
+// ======================================================================
+
+/**
+ * 把相邻且 level、content 都相同的日志折成 (日志, 重复次数)。
+ *
+ * 同一状态日志被推送多次时，列表里只占一行，显示原时间 + 内容 + ×N，
+ * 淡化了刷屏但不丢信息（数据库里仍是逐条记录）。
+ */
+private fun List<Log>.collapseAdjacent(): List<Pair<Log, Int>> {
+    val result = ArrayList<Pair<Log, Int>>(size)
+    for (log in this) {
+        val last = result.lastOrNull()
+        if (last != null && last.first.level == log.level && last.first.content == log.content) {
+            result[result.lastIndex] = last.first to (last.second + 1)
+        } else {
+            result += log to 1
+        }
+    }
+    return result
+}
+
+// ======================================================================
 //  单条日志
 // ======================================================================
 
 /**
  * 单条日志卡片。
  * 左边是等级色块（D / E / W / I），右边是时间、等级文字和内容。
+ *
+ * @param repeatCount 相邻重复条数：>1 时在内容后显示 ×N
  */
 @Composable
-private fun LogItem(log: Log) {
+private fun LogItem(log: Log, repeatCount: Int = 1) {
     val level = log.level.uppercase()
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -290,11 +318,24 @@ private fun LogItem(log: Log) {
                         color = logLevelColor(level)
                     )
                 }
-                Text(
-                    text = log.content,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = log.content,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(top = 2.dp)
+                    )
+                    if (repeatCount > 1) {
+                        // 相邻重复聚合后的次数标记：只加在渲染上，数据库里仍是逐条
+                        Text(
+                            text = "×$repeatCount",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 6.dp, top = 2.dp)
+                        )
+                    }
+                }
             }
         }
     }
