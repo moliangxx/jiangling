@@ -37,6 +37,7 @@
 #include "../../config/Protocol.h"
 #include "../cmd/Cmd.h"
 #include "../dat/Data.h"
+#include "../dat/OneShotDataPublisher.h"
 #include "../log/Log.h"
 #include "../subBoard/PeerLink.h"
 #include "../cmd/CommandManager.h"
@@ -123,6 +124,10 @@ WifiCommunication::WifiCommunication()
       _discoNextMs(0),
       _discoBurstLeft(0),
       _discoSeq(0),
+      _discoStable(false),  // 修复： Historically uninitialized; a random true
+                            // would put UDP discovery into the 30 s stable
+                            // interval before any TCP session, so the App could
+                            // not find the board. Default to the 5 s fast tier.
       _configured(false),
       _rxBuffer{},
       _rxLength(0),
@@ -1192,12 +1197,37 @@ void WifiCommunication::sendDiscoveryFrame(const IPAddress& target,
 
 namespace {
 /**
- * 取证：收到一帧合法 CMD（CRC 已过）就把「完整原始帧 + TYPE/LEN/PAYLOAD」打到串口，
+ * 取证：收到一帧合法 CMD（CRC 已过）把「TYPE/LEN/PAYLOAD」打到串口，
  * 与 App 侧 `TX TYPE=... PAYLOAD=...` 逐字节对照，用来证明 App 到底发了什么。
+ *
+ * 2026-11-30 性能优化：操控帧（0xEB/0xEC，20~25 Hz 持续下发）原先每帧都做
+ * 完整 hex 拼串 + 两行串口打印。115200 波特下每帧约 10 个字符时间 × 百余字节，
+ * 打印本身是阻塞的，20 Hz 下会显著拖慢主循环、把「收帧即执行」的收益吃掉。
+ * 现在：
+ *   - 流式高频帧：每 500 ms 最多打一行，且只打短格式（TYPE/SEQ/两个载荷字节）；
+ *   - 低频命令（握手/查询/配网等）：保持完整取证，不受影响。
+ * 逐帧精确取证改由 MotionManager 的 `MOTOR seq=.. rx=..` 文本日志承担
+ * （同样 200 ms 变化节流，且走 TCP 无线通道，不占串口）。
  */
 void logRxFrame(const char* path, const uint8_t* frame, size_t length) {
   const uint8_t type = frame[2];
   const uint8_t len = frame[3];
+  const bool isStreamCmd = (type == JiangLingProtocol::CMD_MOVE ||
+                            type == JiangLingProtocol::CMD_GIMBAL_VECTOR);
+  static uint32_t s_lastStreamLogMs = 0;
+  if (isStreamCmd) {
+    const uint32_t nowMs = millis();
+    if (static_cast<uint32_t>(nowMs - s_lastStreamLogMs) < 500) {
+      return;
+    }
+    s_lastStreamLogMs = nowMs;
+    const uint8_t b0 = len > 0 ? frame[FRAME_HEADER_BYTES] : 0;
+    const uint8_t b1 = len > 1 ? frame[FRAME_HEADER_BYTES + 1] : 0;
+    Serial.printf("[WIFI][RX-%s] TYPE=0x%02X SEQ=%u PAYLOAD=%02X %02X (stream, throttled)\n",
+                  path, type, frame[1], b0, b1);
+    return;
+  }
+
   char payloadHex[3 * 80 + 1] = {0};
   char frameHex[3 * 96 + 1] = {0};
   size_t pn = 0;
@@ -1456,7 +1486,7 @@ void WifiCommunication::drainFrames(uint32_t nowMs) {
 
   // 握手成功后补一轮 DAT_INFO；必须等上面的 DAT_ACK 写出后再补，保证先后顺序。
   if (Cmd.consumeInfoRound()) {
-    CommandMgr.sendDeviceInfoRound();
+    OneShotData.sendInfoRound();
     while (Dat.get(frame, length)) {
       _client.write(frame, length);
     }

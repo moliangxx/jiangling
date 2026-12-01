@@ -1,0 +1,7 @@
+# Name,    Type, SubType,  Offset,  Size,     Flags
+# ESP32-S3-WROOM-1 N16R8: 16MB Flash / 8MB PSRAM
+# Single app: factory 0x8F0000, SPIFFS holds 1.9MB Chinese font.
+nvs,       data, nvs,      0x9000,  0x5000,
+factory,   app,  factory,  0x10000, 0x8F0000,
+spiffs,    data, spiffs,   0x900000, 0x6F0000,
+coredump,  data, coredump, 0xFF0000, 0x10000,

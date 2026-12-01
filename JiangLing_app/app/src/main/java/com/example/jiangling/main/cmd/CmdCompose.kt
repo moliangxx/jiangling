@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.example.jiangling.data.MainViewModel
 import com.example.jiangling.data.MainViewModel.ReplyFilter
@@ -262,80 +263,55 @@ private fun ToolbarTextButton(
 // ======================================================================
 
 /**
- * 单条命令卡片。
- * - 有回复：显示绿色 "回复｜状态" 和回复时间；
- * - 无回复：显示红色 "未收到回复"；
- * - 不自动重发，所以没有"已重发"这类标记。
+ * 单条命令卡片（2026-12-01 重排）。
  *
- * 【Compose 技巧】
- * Row 里给第一个子元素 Modifier.weight(1f)，它就会占满剩余宽度，
- * 自然把后面的内容推到最右边，不需要手动偏移。
+ * 固定显示用户要求的 5 项，且**不再显示"发送/接收"角色标签**（命令都由 App 发出）：
+ *  1. 原始命令码：`code` = [TYPE][LEN][PAYLOAD...] 的十六进制，整段原样显示；
+ *  2. 中文含义：`content`（M.cmdName() 解码得到）；
+ *  3. 序列号：`seq`；
+ *  4. 入库时间：`sendTime`（命令发出即入库的时刻）；
+ *  5. 回复信息：`reply`，收到 0x8E/0x8F 后按 SEQ 回填；未收到时标"未收到回复"。
  */
 @Composable
 private fun CommandItem(command: Command) {
     val answered = command.reply.isNotBlank()
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // 第一行：发起对象 + 中文含义
-                Text(
-                    text = command.role,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (command.role == M.ROLE_SEND)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        Color(0xFF00838F),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = command.content,
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            // ① 原始命令码（TYPE + LEN + 载荷，整段十六进制）
+            Text(
+                text = "命令码  ${command.code.ifBlank { "—" }}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.primary
+            )
             Spacer(Modifier.height(4.dp))
-            // 第二行：序列号 + 发送时间
+            // ② 中文含义
             Text(
-                text = "序列号 ${command.seq} · 发送 ${U.formatTime(command.sendTime)}",
+                text = command.content.ifBlank { "—" },
+                style = MaterialTheme.typography.titleSmall
+            )
+            Spacer(Modifier.height(4.dp))
+            // ③ 序列号 + ④ 入库时间
+            Text(
+                text = "序列号 ${command.seq} · 入库 ${U.formatTime(command.sendTime)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(2.dp))
-            // 第三行：TYPE 码 + LEN + 16 进制载荷。
-            // code 的存储格式是 [TYPE][LEN][PAYLOAD...]（U.hex：空格分隔，如 "EB 02 40 9E"），
-            // 这里拆开显示，保证「TYPE 码和载荷」都看得见，而不是只有一个中文名。
-            val codeParts = command.code.trim().split(' ')
-            val typeHex = codeParts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: "-"
-            val lenHex = codeParts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "-"
-            val payloadHex = if (codeParts.size > 2) {
-                codeParts.drop(2).joinToString(" ")
-            } else {
-                "—"
-            }
-            Text(
-                text = "TYPE 0x$typeHex · LEN $lenHex · 载荷 $payloadHex",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(2.dp))
+            // ⑤ 回复信息
             if (answered) {
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "回复｜${command.reply}",
                         style = MaterialTheme.typography.labelSmall,
-                        // 按语义上色：已收到 / 完成绿，拒收 / 拒绝 / 超时 / 失败红，
-                        // 不能把失败也画成成功色
+                        // 按语义上色：已收到 / 完成绿，拒收 / 拒绝 / 超时 / 失败红
                         color = when (M.replyLevel(command.reply)) {
                             0 -> Color(0xFF2E7D32)
                             1 -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> Color(0xFFC62828)
                         }
                     )
-                    // replyTime 可能为 null，用 ?.let 安全处理
+                    // 回复时间仍附在回复后，方便对账；replyTime 可能为 null
                     command.replyTime?.let { replyTime ->
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -347,7 +323,7 @@ private fun CommandItem(command: Command) {
                 }
             } else {
                 Text(
-                    text = "未收到回复",
+                    text = "回复｜未收到",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFFC62828)
                 )

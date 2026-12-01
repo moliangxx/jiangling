@@ -306,20 +306,9 @@ class DeviceDataCenter(app: Application) : AndroidViewModel(app) {
          */
         private const val ACK_REUSE_WINDOW_MS = 2_000L
 
-        /**
-         * 流式命令（`0xEB` / `0xEC`）入库采样间隔（2026-11-28）。
-         *
-         * 按住轮盘时约 20 帧/秒，全量落库会把记录列表冲掉；同 TYPE 至少隔 300 ms 记一条，
-         * 停车帧不受限。记录的 TYPE 与载荷仍是真实发出的字节。
-         */
-        private const val STREAM_RECORD_MIN_INTERVAL_MS = 300L
-
         /** 0xC0 会话初始化的完整 CMD TYPE（KIND_CMD + KIND_TYPE 0x00） */
         val SESSION_INIT_TYPE = M.typeOf(M.KIND_CMD, M.CMD_SESSION_INIT).toInt() and 0xFF
     }
-
-    /** 流式命令上次入库时间（按 KIND_TYPE 记），用于 [recordStreamingCommand] 采样 */
-    private val _streamRecordAt = HashMap<Int, Long>()
 
     /**
      * 会话握手（`0xC0`）的回执 reason：null = 还没收到。
@@ -598,10 +587,9 @@ class DeviceDataCenter(app: Application) : AndroidViewModel(app) {
      * `forward` 正 = 前进；`turn` 正 = **左转**（对外保持旧语义，线上编码时统一取反一次，
      * 协议里 >128 才是右转）。两字节都必须在 27~229，非法码由 App 侧先夹到 -100~100。
      *
-     * **每条都入库**（2026-11-28 修正）：以前这里直接走 [CommandBuilder]、完全不落库，
-     * 记录里只剩松手补发的 `0xE0 停止`，看起来像「所有命令都是停止」。
-     * 流式帧按 [STREAM_RECORD_MIN_INTERVAL_MS] 采样入库，避免 20 帧/秒刷库；
-     * 停车帧（载荷 `80 80`）不受节流限制，保证每次松手都有记录。
+     * **每条都即时入库**（2026-12-01）：以前这里直接走 [CommandBuilder]、完全不落库，
+     * 后来虽加了入库但做了 300 ms 节流，短促点按时移动帧仍被吞掉，列表只剩松手补发的
+     * `0xE0 停止`。现已去掉节流——发出的每一帧都立即建记录，回复到了再按 SEQ 回填。
      */
     fun sendMove(forward: Int, turnLeftPositive: Int): Boolean {
         val payload = byteArrayOf(M.moveByte(forward), M.moveByte(-turnLeftPositive))
@@ -620,7 +608,7 @@ class DeviceDataCenter(app: Application) : AndroidViewModel(app) {
      * 云台矢量（`0xEC`）流式帧：`[pan][tilt]`，各 int8 只取符号（+1 / -1 / 0）。
      *
      * `pan` 正 = 向右；`tilt` 正 = 向上；每条命令该轴转 1°。与移动帧相互独立、独立计时。
-     * 同样入库（节流规则同 [sendMove]）。
+     * 同样每条即时入库（规则同 [sendMove]）。
      */
     fun sendGimbalVector(pan: Int, tilt: Int): Boolean {
         val payload = CommandBuilder.vectorPayload(pan, tilt)
@@ -636,13 +624,14 @@ class DeviceDataCenter(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * 流式命令入库节流（2026-11-28）。
+     * 流式命令入库（2026-12-01 改为不节流）。
      *
-     * 轮盘/云台按住期间约每 50 ms 一帧，全量落库会在几秒内写出上千行、把记录列表冲掉。
-     * 规则：
-     *  - 停车 / 回中帧（两字节都是 `0x00` 或 `0x80`）**必记**，每次松手都有一条；
-     *  - 其余帧同一 TYPE 至少间隔 [STREAM_RECORD_MIN_INTERVAL_MS] 记一条（约 3 帧/秒）。
-     * 记录的 `code` 仍是**真实发出**的 TYPE+LEN+PAYLOAD，只是采样密度受控。
+     * 用户要求「命令一发送就直接入库、回复到了再更新」，因此 `0xEB`/`0xEC`
+     * 不再按 300 ms 采样：发出的每一帧都立即写一条记录，随后由 0x8E/0x8F 回填回复。
+     * 旧版曾以「轮盘 20 Hz 会刷库」为由节流，导致短促点按时大量移动帧被吞掉、
+     * 列表里只剩松手补发的 0xE0 停止——这正是「列表全是停止数据」的根因。
+     *
+     * 记录的 `code` 仍是**真实发出**的 TYPE+LEN+PAYLOAD。
      */
     private fun recordStreamingCommand(
         seq: Int,
@@ -650,11 +639,6 @@ class DeviceDataCenter(app: Application) : AndroidViewModel(app) {
         payload: ByteArray,
         content: String
     ) {
-        val now = System.currentTimeMillis()
-        val neutral = payload.all { it == 0.toByte() || it.toInt() == 0x80 }
-        val lastAt = _streamRecordAt.getOrDefault(kindType, 0L)
-        if (!neutral && now - lastAt < STREAM_RECORD_MIN_INTERVAL_MS) return
-        _streamRecordAt[kindType] = now
         logTxPayload(seq, kindType, payload)
         recordSentCommand(seq, kindType, payload, content)
     }
@@ -672,7 +656,7 @@ class DeviceDataCenter(app: Application) : AndroidViewModel(app) {
         val b1 = payload[1].toInt() and 0xFF
         when (kindType) {
             M.CMD_MOVE_VECTOR -> WireLog.log(
-                "TX 0xEB seq=%d payload=%02X %02X 前后=%d 转向=%d".format(
+                "TX 0xEB seq=%d payload=%02X %02X 前后=%d 转向(线上右正)=%d".format(
                     seq, b0, b1, b0 - M.MOVE_PAYLOAD_BIAS, b1 - M.MOVE_PAYLOAD_BIAS
                 )
             )
@@ -795,7 +779,9 @@ class DeviceDataCenter(app: Application) : AndroidViewModel(app) {
 
         // ---- 静态信息 / 内存状态 / 小车请求 / WiFi 状态，不改变 carStatus 的公共分支 ----
         when (frame.kindType) {
-            M.DAT_INFO_VERSION, M.DAT_INFO_POWER, M.DAT_INFO_STORAGE -> {
+            // 0x92 副板静态信息同样走 parseDeviceInfo（2026-11-29 修：之前漏登记，
+            // 帧进到下面通用分支后被 else 丢掉，副板型号/Flash/PSRAM 永远显示「—」）
+            M.DAT_INFO_VERSION, M.DAT_INFO_POWER, M.DAT_INFO_STORAGE, M.DAT_SUB_INFO -> {
                 if (!datSeqWindow.accept(frame.seq.toU8())) return
                 parseDeviceInfo(frame.kindType, payload)
                 return

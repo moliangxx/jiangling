@@ -595,40 +595,63 @@ fun DriveDpad(
                 sender.release()
             }
         )
-        // ===== 2026-11-28：八向键 —— 四角斜向，前向与转向两个分量同时非零 =====
+        // ===== 八向键 —— 四角斜向，前向与转向两个分量同时非零 =====
         // 斜向不是新命令：仍是一帧 0xEB，只是 drive 与 turn 都不为 0（如 (1,1) 右上）。
-        DiagHoldKey(code = 1, dark = dark, size = size, active = pressedDiag == 1,
-            modifier = Modifier.align(Alignment.TopStart).padding(size * 0.07f),
+        // 2026-11-29：四个斜向原来是无文字透明热区（视觉上等于没有，用户只看到 4 个键），
+        // 现在改成与正方向同款可见按键 + 斜箭头，八个方向都看得见、按得到。
+        val diagSize = size * 0.24f
+        DpadHoldKey(
+            label = "↖",
+            keySize = diagSize,
+            dark = dark,
+            active = pressedDiag == 1,
+            modifier = Modifier.align(Alignment.TopStart).padding(size * 0.10f),
             onPress = {
                 pressedDiag = 1
                 pressed = null
                 sender.submit(JoystickVector(DriveWay.FORWARD, 1f, 1f, 1.414f))
             },
-            onRelease = { pressedDiag = 0; sender.release() })
-        DiagHoldKey(code = 2, dark = dark, size = size, active = pressedDiag == 2,
-            modifier = Modifier.align(Alignment.TopEnd).padding(size * 0.07f),
+            onRelease = { pressedDiag = 0; sender.release() }
+        )
+        DpadHoldKey(
+            label = "↗",
+            keySize = diagSize,
+            dark = dark,
+            active = pressedDiag == 2,
+            modifier = Modifier.align(Alignment.TopEnd).padding(size * 0.10f),
             onPress = {
                 pressedDiag = 2
                 pressed = null
                 sender.submit(JoystickVector(DriveWay.FORWARD, 1f, -1f, 1.414f))
             },
-            onRelease = { pressedDiag = 0; sender.release() })
-        DiagHoldKey(code = 3, dark = dark, size = size, active = pressedDiag == 3,
-            modifier = Modifier.align(Alignment.BottomStart).padding(size * 0.07f),
+            onRelease = { pressedDiag = 0; sender.release() }
+        )
+        DpadHoldKey(
+            label = "↙",
+            keySize = diagSize,
+            dark = dark,
+            active = pressedDiag == 3,
+            modifier = Modifier.align(Alignment.BottomStart).padding(size * 0.10f),
             onPress = {
                 pressedDiag = 3
                 pressed = null
                 sender.submit(JoystickVector(DriveWay.BACKWARD, -1f, 1f, 1.414f))
             },
-            onRelease = { pressedDiag = 0; sender.release() })
-        DiagHoldKey(code = 4, dark = dark, size = size, active = pressedDiag == 4,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(size * 0.07f),
+            onRelease = { pressedDiag = 0; sender.release() }
+        )
+        DpadHoldKey(
+            label = "↘",
+            keySize = diagSize,
+            dark = dark,
+            active = pressedDiag == 4,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(size * 0.10f),
             onPress = {
                 pressedDiag = 4
                 pressed = null
                 sender.submit(JoystickVector(DriveWay.BACKWARD, -1f, -1f, 1.414f))
             },
-            onRelease = { pressedDiag = 0; sender.release() })
+            onRelease = { pressedDiag = 0; sender.release() }
+        )
         Text(
             text = "八向",
             style = MaterialTheme.typography.labelSmall,
@@ -687,40 +710,6 @@ fun VoicePillButton(
             modifier = Modifier.padding(start = 8.dp)
         )
     }
-}
-
-/** 斜向角：无文字的 45° 热区（八向键的“角”），按下即发两分量非零的同一帧 0xEB */
-@Composable
-private fun DiagHoldKey(
-    code: Int,
-    size: Dp,
-    dark: Boolean,
-    active: Boolean,
-    modifier: Modifier = Modifier,
-    onPress: () -> Unit,
-    onRelease: () -> Unit
-) {
-    val zone = size * 0.20f
-    Box(
-        modifier = modifier
-            .size(zone)
-            .clip(RoundedCornerShape(zone * 0.35f))
-            .background(
-                when {
-                    active && dark -> DARK_KNOB.copy(alpha = 0.85f)
-                    active -> Color.White.copy(alpha = 0.50f)
-                    else -> Color.Transparent
-                }
-            )
-            .pointerInput(code) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    onPress()
-                    waitForUpOrCancellation()
-                    onRelease()
-                }
-            }
-    )
 }
 
 /** 按键本体：按下即发，抬起/取消即停（与轮盘共用同一套 sender 节拍） */

@@ -3,7 +3,7 @@ package com.example.jiangling.util
 /**
  * 全局常量 + CRC8 工具。
  *
- * 协议版本：22（回执并入 DAT：`0x8E DAT_ACK` 收到与否 / `0x8F DAT_ACTION_STATE` 执行结果）
+ * 协议版本：23（回执并入 DAT：`0x8E DAT_ACK` 收到与否 / `0x8F DAT_ACTION_STATE` 执行结果）
  * - 帧头 0xAA，帧结构 `AA | SEQ | TYPE | LEN | PAYLOAD | CRC8`，帧总长 = 5 + LEN
  * - LEN = PAYLOAD 字节数（不含 LEN 自身、不含 CRC），接收端按 5 + LEN 定界
  * - CRC-8/ATM 覆盖 `0xAA` 到最后一个 PAYLOAD 字节（**包含 LEN**），不含 CRC 自身
@@ -218,6 +218,19 @@ object M {
      */
     const val CMD_VOICE_CONTROL = 0x14
 
+    /**
+     * 播放喇叭（`0xD6`，LEN=1，2026-11-29 新增）：`[0] 音型` u8，0=短鸣（200 ms）、1=长鸣（1 s）。
+     * 固件**尚未登记**本命令，收到会按未知 TYPE 丢弃（无 ACK）；App 侧已按此下发，
+     * 固件实现时建议复用 `Speaker::playTestTone()`（短鸣 880 Hz、长鸣 1 kHz）。
+     */
+    const val CMD_SPEAKER_PLAY   = 0x16
+
+    /** [CMD_SPEAKER_PLAY] 参数：短鸣 200 ms */
+    const val SPEAKER_PLAY_SHORT = 0
+
+    /** [CMD_SPEAKER_PLAY] 参数：长鸣 1 s */
+    const val SPEAKER_PLAY_LONG  = 1
+
     /** [CMD_VOICE_CONTROL] 参数：开始录音 */
     const val VOICE_CTL_START = 0
     /** [CMD_VOICE_CONTROL] 参数：停止 */
@@ -325,6 +338,7 @@ object M {
         CMD_AUDIO_TEST   -> "音频测试"
         CMD_VOLUME       -> "音量调节"
         CMD_RECORD       -> "录音"
+        CMD_SPEAKER_PLAY -> "播放喇叭"
         CMD_VOICE_CONTROL -> "语音控制"
         CMD_WIFI_LIST   -> "查看已存 WiFi"
         CMD_WIFI_ADD    -> "添加 WiFi"
@@ -391,6 +405,7 @@ object M {
             byteArrayOf(param.coerceIn(0, SPEED_MAX).toByte())
         CMD_VOLUME -> byteArrayOf(param.coerceIn(0, 100).toByte())
         CMD_RECORD -> byteArrayOf(param.coerceIn(1, 10).toByte())
+        CMD_SPEAKER_PLAY -> byteArrayOf(param.coerceIn(SPEAKER_PLAY_SHORT, SPEAKER_PLAY_LONG).toByte())
         CMD_VOICE_CONTROL -> byteArrayOf(param.coerceIn(0, 2).toByte())
         // 删除板子保存的 WiFi：[槽号]，槽 0 不可删（板子回 result=2），这里不做拦截
         CMD_WIFI_DELETE -> byteArrayOf(param.coerceIn(0, WIFI_STORE_SLOTS - 1).toByte())
@@ -443,7 +458,7 @@ object M {
                 CMD_INIT_FACTORY_RESET -> 1..1
                 CMD_MOVE_VECTOR, CMD_GIMBAL_VECTOR -> 2..2
                 CMD_SESSION_INIT, CMD_QUERY_SEQ, CMD_WIFI_MODE,
-                CMD_AUDIO_TEST, CMD_VOLUME, CMD_RECORD, CMD_VOICE_CONTROL,
+                CMD_AUDIO_TEST, CMD_VOLUME, CMD_RECORD, CMD_VOICE_CONTROL, CMD_SPEAKER_PLAY,
                 CMD_PITCH, CMD_YAW, CMD_LEFT_SHIFT, CMD_RIGHT_SHIFT -> 1..1
                 else -> null
             }
@@ -1068,7 +1083,7 @@ object M {
     fun wheelRpsToMps(rps: Double, diameterM: Double = WHEEL_DIAMETER_M): Double =
         rps * Math.PI * diameterM
 
-    /** 当前 App 协议版本（用于 CMD_SESSION_INIT）：协议 22 用 u8 表示为 22 */
+    /** 当前 App 协议版本（用于 CMD_SESSION_INIT）：协议 23 用 u8 表示为 23（固件 Protocol.h 同值） */
     const val PROTOCOL_VERSION: Byte = 23
 
     // ==================== 序列号窗口 ====================

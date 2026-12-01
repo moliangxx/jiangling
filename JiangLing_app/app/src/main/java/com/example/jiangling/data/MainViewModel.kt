@@ -775,6 +775,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** 手动请求设备重播一轮广播期（受设备 10 s 上限） */
     fun requestStablePushReplay() = data.requestStablePushReplay()
 
+    /**
+     * 调试页「连接」板块点击主板 / 副板：把当前内存快照写进日志库（运行日志里可见）。
+     *
+     * 数据全部来自已收到的 DAT（主板 `0x90`、副板 `0x92` + `0x8A`），不额外发命令；
+     * 缺项显示「—」，不拿 0 冒充真实读数。
+     */
+    fun recordMemorySnapshot(target: String) {
+        val s = status.value
+        val info = deviceInfo.value
+        val text = if (target == "主板") {
+            "内存快照[主板] RAM=${s.ramFreeKb?.let { "$it KB" } ?: "—"}" +
+                " RAM最低=${s.ramMinKb?.let { "$it KB" } ?: "—"}" +
+                " PSRAM=${s.psramFreeKb?.let { "$it KB" } ?: "—"}" +
+                " PSRAM最低=${s.psramMinKb?.let { "$it KB" } ?: "—"}" +
+                " 运行时长=${s.uptimeSeconds?.let { "${it}s" } ?: "—"}" +
+                " 日志队列=${s.logQueue ?: "—"} DAT队列=${s.datQueue ?: "—"}" +
+                " 日志丢弃=${s.logDropped ?: "—"}"
+        } else {
+            "内存快照[副板] 型号=${info?.subModel?.takeIf { it.isNotBlank() } ?: "—"}" +
+                " Flash=${info?.subFlashMb?.let { "${it} MB" } ?: "—"}" +
+                " PSRAM=${info?.subPsramMb?.let { "${it} MB" } ?: "—"}" +
+                " 堆=" + (
+                if (s.peerHeapFreeKb != null && s.peerHeapTotalKb != null) {
+                    "${s.peerHeapFreeKb}/${s.peerHeapTotalKb} KB"
+                } else {
+                    "—"
+                }
+                ) +
+                " PSRAM剩余=${s.peerPsramFreeKb?.let { "$it KB" } ?: "—"}"
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            logRepository.add(
+                Log(time = System.currentTimeMillis(), content = text, level = M.LOG_LEVEL_INFO)
+            )
+        }
+        _message.value = "$target 内存快照已入库"
+    }
+
     /** 已连接过的设备码（小写冒号 MAC）：用来区分「首次连接」与「重连」 */
     private val deviceHistoryPrefs =
         app.getSharedPreferences("device_history", Context.MODE_PRIVATE)

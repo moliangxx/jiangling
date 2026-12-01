@@ -14,6 +14,8 @@
 #include "../../config/Protocol.h"
 #include "Cmd.h"
 #include "../dat/Data.h"
+#include "../dat/OneShotDataPublisher.h"
+#include "../dat/TelemetryDataPublisher.h"
 #include "../log/Log.h"
 #include "../../audio/Mic.h"
 #include "../../audio/Record.h"
@@ -26,6 +28,9 @@
 #endif
 #include "../../sensor/Sensor.h"
 #include "../../sensor/Ultrasonic.h"
+
+// main.cpp 的启动摘要（[BOOT] 里程碑文本），会话建立后作为 LOG 帧发 App。
+extern const char* bootSummaryText();
 #include "../wifi/Voice.h"
 #include "../wifi/Wifi.h"
 
@@ -52,13 +57,6 @@ String asHex(uint8_t value) {
 }
 #endif
 
-// 字节 → KB 上报；0xFFFE 为“极大值”占位，0xFFFF 保留给“无效”。
-uint16_t memoryKb(size_t bytes) {
-  const size_t kb = bytes / 1024;
-  return kb >= DAT_INVALID_U16 ? static_cast<uint16_t>(DAT_INVALID_U16 - 1)
-                               : static_cast<uint16_t>(kb);
-}
-
 // 命令的简单回复（2026-11-28，DAT_CMD_REPLY=0x9F）：[seq][result]。
 // 只回结果码（0 失败 / 1 成功 / 2 未执行），失败原因一律写日志，不进本帧。
 void sendCmdReply(uint8_t seq, uint8_t result) {
@@ -73,9 +71,9 @@ void CommandManager::begin() {
   // 运动层（电机驱动 + 舵机）由 main 在 Motion.begin() 里先行就绪。
   // 非动作命令只有 WiFi 一条入口，Cmd 的回调只注册这一份。
   Cmd.setActionHandler(&CommandManager::ActionThunk, this);
-  // CMD_EXT familyId=1：稳定数据推送开关（数据.md §3.6 / 回复.md §0.6）。
-  Cmd.registerExtHandler(JiangLingProtocol::EXT_FAMILY_STABLE_PUSH,
-                         &CommandManager::ExtStablePushThunk, this);
+  // DAT 推送两条入口：一次性 / 会话态 + 持续性遥测；本类不再持有任何 DAT 状态。
+  OneShotData.begin();
+  TelemetryData.begin();
   // 待办动作必须显式初始化：静态零初始化会让 _pendingAudioAction 等于 0，
   // 而 0 正是 AUDIO_TEST_STARTUP_CHIME，首条 DAT_ACK 之后会误播上电提示音。
   _pendingAudioAction = 0xFF;
@@ -84,37 +82,6 @@ void CommandManager::begin() {
   _pendingDisplayType = 0;
   _pendingDisplayValue = 0;
   _pendingDisplayValid = false;
-  _lastBatAtMs = 0;
-  _lastBatEdgeAtMs = 0;
-  _lastBatDiagMs = 0;
-  _lastWifiStatusAtMs = 0;
-  _lastWheelAtMs = 0;
-  _lastWheelEdgeAtMs = 0;
-  _wheelPrimed = false;
-  _lastWheelRaw = 0;
-  _lastGimbalAtMs = 0;
-  _gimbalPrimed = false;
-  _lastUsAtMs = 0;
-  _lastUsEdgeAtMs = 0;
-  _usPrimed = false;
-  _lastUsCm = 0xFFFF;
-  _pushPhase = PushPhase::Idle;
-  _announceStartMs = 0;
-  _announceNextMs = 0;
-  _lastStablePushMs = 0;
-  for (uint8_t i = 0; i < 4; ++i) {
-    _announceIp[i] = 0;
-  }
-  _announceWifiState = 0xFF;
-  _snapInitStateValid = false;
-  _snapEndpointValid = false;
-  _snapDeviceIdValid = false;
-  _snapClientIdValid = false;
-  _snapActivationValid = false;
-  _peerInfoPrimed = false;
-  _lastPeerInfoAtMs = 0;
-  _subInfoPrimed = false;
-  _lastSubInfoAtMs = 0;
   _photoActive = false;
   _photoAppSeq = 0;
   _peerCmdSeq = 0;
@@ -129,12 +96,14 @@ void CommandManager::update() {
   Sensor::update(nowMs);
   Ultrasonic::update(nowMs);
   PeerLink::update(nowMs);
-  // 板间 0xF2 回执 → App 的 0x93 / 0x8F（拍照链路，2026-11-27）。
+  // 板间 0xF2 回执 → App 的 0x9A / 0x8F（拍照链路，2026-11-27）。
   pollPeerCmdResult();
   // 超时自停与链路无关：断链时更要保证车停下来（120ms 计时在 MotionManager 内）。
   Motion.update(nowMs);
   pollInitCommit(nowMs);
-  sendDatIfDue(nowMs);
+  // 两类 DAT 推送统一从这里驱动，入口收束到一处。
+  OneShotData.update(nowMs);
+  TelemetryData.update(nowMs);
 }
 
 void CommandManager::stopAll() {
@@ -154,73 +123,22 @@ void CommandManager::onClientAttached() {
   Cmd.resetSession();
   Dat.clear();
   Log.clear();
-  _batPrimed = false;
-  _wifiStatusPrimed = false;
-  _wheelPrimed = false;
-  _gimbalPrimed = false;
-  _usPrimed = false;
-  _peerInfoPrimed = false;
-  // 0x92 的「已发过真实容量」标志也要复位：新会话重新等副板 0xF6 到位后再补发。
-  _subInfoPrimed = false;
-  _lastSubInfoAtMs = millis();
+
+  // 2026-12-01：启动阶段的 [BOOT] 里程碑发生在 TCP 连接之前，原会被上面的 clear() 抹掉。
+  // 清完后立刻把启动摘要作为一条文本日志入队，握手成功后 App 即可在日志页看到
+  // 「TFT/WiFi/AUDIO/VOICE 各阶段 OK/FAIL」，电池供电拔串口时也能确认启动是否正常。
+  const char* bootSummary = bootSummaryText();
+  if (bootSummary != nullptr && bootSummary[0] != '\0') {
+    JL_LOGTI(bootSummary);
+  }
+
+  // 两类 DAT 的首帧基线 / 稳定数据集快照都按新会话重置。
+  const uint32_t nowMs = millis();
+  OneShotData.reset(nowMs);
+  TelemetryData.reset(nowMs);
+
   // 新会话丢弃旧会话的在途拍照：副板回执回来时 App 已换会话，不再转给新连接。
   _photoActive = false;
-
-  // 新 TCP 链路 = 新 App 会话：进入广播期，把稳定数据集重新推一轮，
-  // 保证 App 重启 / 换手机 / 重连都能拿到地址与设备码（数据.md §3.6）。
-  enterAnnounce(millis());
-}
-
-void CommandManager::enterAnnounce(uint32_t nowMs) {
-  const bool wasAnnounce = (_pushPhase == PushPhase::Announce);
-  _pushPhase = PushPhase::Announce;
-  _announceStartMs = nowMs;
-  _announceNextMs = nowMs;
-  // 回到广播期时 UDP 8082 也回到 5 s 档，保证 App 重启后能尽快重新发现地址。
-  Wifi.setDiscoveryStable(false);
-  if (!wasAnnounce) {
-    // 只在状态跃迁时留一行，稳定期内不重复刷屏。
-    Serial.printf("[PUSH] 进入广播期：稳定数据集 1 s/轮，最长 %u ms\n",
-                  static_cast<unsigned>(STABLE_ANNOUNCE_MAX_MS));
-  }
-}
-
-void CommandManager::enterStable() {
-  if (_pushPhase == PushPhase::Stable) {
-    return;
-  }
-  _pushPhase = PushPhase::Stable;
-  Wifi.setDiscoveryStable(true);
-  Serial.printf("[PUSH] 进入稳定期：稳定数据改为变化即推，UDP 广播降为 %u ms\n",
-                static_cast<unsigned>(WIFI_DISCOVERY_STABLE_INTERVAL_MS));
-}
-
-void CommandManager::onExtStablePush(const uint8_t* args, uint8_t argsLength) {
-  if (args == nullptr || argsLength < 1) {
-    Serial.printf("[PUSH] CMD_EXT(1) 参数非法 LEN=%u；忽略\n",
-                  static_cast<unsigned>(argsLength));
-    return;
-  }
-  const uint8_t op = args[0];
-  if (op == EXT_STABLE_OP_CONFIRM) {
-    enterStable();  // 幂等：重复确认不报错、不重复打印
-  } else if (op == EXT_STABLE_OP_REANNOUNCE) {
-    enterAnnounce(millis());
-  } else {
-    Serial.printf("[PUSH] CMD_EXT(1) 未知 op=%u；忽略\n",
-                  static_cast<unsigned>(op));
-  }
-}
-
-void CommandManager::ExtStablePushThunk(void* context, uint8_t seq,
-                                        uint8_t familyId, const uint8_t* args,
-                                        uint8_t argsLength) {
-  (void)seq;
-  (void)familyId;
-  if (context == nullptr) {
-    return;
-  }
-  static_cast<CommandManager*>(context)->onExtStablePush(args, argsLength);
 }
 
 void CommandManager::ActionThunk(void* context, uint8_t seq, uint8_t cmdType,
@@ -521,7 +439,7 @@ void CommandManager::applyPendingActions() {
   // DAT_INFO 只在握手后和 CMD_REQ_INFO 时各发一轮，不做周期发送。
   if (_infoRoundPending) {
     _infoRoundPending = false;
-    sendDeviceInfoRound();
+    OneShotData.sendInfoRound();
   }
 
   if (!_pendingDisplayValid) {
@@ -556,388 +474,6 @@ void CommandManager::pollInitCommit(uint32_t nowMs) {
   if (_restartAtMs != 0 && static_cast<int32_t>(nowMs - _restartAtMs) >= 0) {
     ESP.restart();
   }
-}
-
-void CommandManager::sendDatIfDue(uint32_t nowMs) {
-  // 没有 TCP 客户端时不排队：重连后先补一条最新基线。
-  if (!Wifi.hasTcpClient()) {
-    _batPrimed = false;
-    _wifiStatusPrimed = false;
-    _wheelPrimed = false;
-    _gimbalPrimed = false;
-    _peerInfoPrimed = false;
-    return;
-  }
-
-  // DAT_WIFI_STATUS（0x86）兼作回程心跳：只要 TCP 客户端在就发，**不要求会话已初始化**，
-  // AP 模式同样发。客户端一连上立即一帧，之后每 5 s 一帧，mode/state 跳变立即补帧；
-  // 因此任意 9 s 窗口内至少有一帧回程数据（见《数据.md》§2.2 / §5）。
-  const uint8_t modeNow = static_cast<uint8_t>(Wifi.mode());
-  const uint8_t stateNow = static_cast<uint8_t>(Wifi.state());
-  const bool wifiDue =
-      !_wifiStatusPrimed ||
-      static_cast<uint32_t>(nowMs - _lastWifiStatusAtMs) >= DAT_SLOW_PERIOD_MS;
-  const bool wifiChanged = _wifiStatusPrimed &&
-                           (modeNow != _lastWifiMode || stateNow != _lastWifiState);
-  if (wifiDue || wifiChanged) {
-    sendWifiStatus(nowMs);
-  }
-
-  // 稳定数据集 S（0x87 / 0x88 / 0x8B / 0x8C / 0x8D）：由设备侧状态驱动，
-  // 不受会话握手门禁（数据.md §3.6）。
-  serviceStablePush(nowMs);
-
-  // 其余遥测 DAT（0x80 / 0x81 / 0x82 / 0x8A）仍以会话就绪为前提。
-  if (!Cmd.isSessionReady()) {
-    _batPrimed = false;
-    _wheelPrimed = false;
-    _gimbalPrimed = false;
-    return;
-  }
-
-  // DAT_BAT：PAYLOAD = [电压 u16 大端(0.01 V)]；电量百分比由 App 换算。
-  // 电压来自 GPIO8 的 Voltage Sensor（5:1 分压 + 滑动平均），未采到样本时为 0xFFFF。
-  const uint16_t batRaw = Sensor::batteryRaw();
-  const bool batDue =
-      !_batPrimed ||
-      static_cast<uint32_t>(nowMs - _lastBatAtMs) >= DAT_SLOW_PERIOD_MS;
-  const uint16_t batDelta = batRaw > _lastBatRaw ? batRaw - _lastBatRaw
-                                                 : _lastBatRaw - batRaw;
-  const bool batEdge =
-      _batPrimed && batDelta >= DAT_BAT_EDGE_RAW &&
-      static_cast<uint32_t>(nowMs - _lastBatEdgeAtMs) >= DAT_EDGE_MIN_INTERVAL_MS;
-  if (batDue || batEdge) {
-    uint8_t payload[DAT_BAT_LEN];
-    writeU16(payload, batRaw);
-    Dat.add(DAT_BAT, payload, DAT_BAT_LEN);
-    _lastBatAtMs = nowMs;
-    _lastBatEdgeAtMs = nowMs;
-    _lastBatRaw = batRaw;
-    _batPrimed = true;
-  }
-
-  // 电量诊断（2026-11-27）：实机接外接电源、看不到主板串口时，把原始采样推给 App。
-  //   0xFFFF = ADC 一个样本都没采到（GPIO8 没接 / 分压没信号 / SENSOR_ENABLE=0）；
-  //   其它值 = 0.01 V 原始值，能直接看出分压比是否算错（例如整机 8.4 V 却读到 1.2 V）。
-  if (static_cast<uint32_t>(nowMs - _lastBatDiagMs) >= 5000) {
-    _lastBatDiagMs = nowMs;
-    char diag[96];
-    if (batRaw == DAT_INVALID_U16) {
-      snprintf(diag, sizeof(diag),
-               "BAT raw=0xFFFF 未采到样本(GPIO8/分压/SENSOR_ENABLE)");
-    } else {
-      snprintf(diag, sizeof(diag), "BAT raw=%u -> %u.%02uV primed=%u",
-               static_cast<unsigned>(batRaw),
-               static_cast<unsigned>(batRaw / 100),
-               static_cast<unsigned>(batRaw % 100),
-               static_cast<unsigned>(_batPrimed ? 1 : 0));
-    }
-    Log.text(Logger::Level::Info, LOG_MOD_TEXT, diag);
-  }
-
-  // DAT_WHEEL：PAYLOAD = [单路转速 int16]，单位 0.01 r/s，0xFFFF 无效。
-  // 本版只接左后轮一路（GPIO15），因此 LEN=2；不再填右轮占位值。
-  if (Sensor::speedReady()) {
-    const int16_t wheelRaw = Sensor::wheelRaw();
-    const bool wheelDue =
-        !_wheelPrimed ||
-        static_cast<uint32_t>(nowMs - _lastWheelAtMs) >= DAT_WHEEL_PERIOD_MS;
-    int32_t wheelDelta = static_cast<int32_t>(wheelRaw) - _lastWheelRaw;
-    if (wheelDelta < 0) {
-      wheelDelta = -wheelDelta;
-    }
-    const bool wheelEdge =
-        _wheelPrimed && wheelRaw != DAT_INVALID_I16 &&
-        wheelDelta >= DAT_WHEEL_EDGE_RAW &&
-        static_cast<uint32_t>(nowMs - _lastWheelEdgeAtMs) >= DAT_EDGE_MIN_INTERVAL_MS;
-    if (wheelDue || wheelEdge) {
-      uint8_t payload[DAT_WHEEL_LEN];
-      writeI16(payload, wheelRaw);
-      Dat.add(DAT_WHEEL, payload, DAT_WHEEL_LEN);
-      _lastWheelAtMs = nowMs;
-      _lastWheelEdgeAtMs = nowMs;
-      _lastWheelRaw = wheelRaw;
-      _wheelPrimed = true;
-    }
-  }
-
-  // DAT_GIMBAL (0x91)：PAYLOAD = [pan int16][tilt int16]，单位 1°，大端。
-  // 仅在舵机已启用输出（首条 0xEC / 0xE5 / 0xE6 之后）时推送；上电静默期不发。
-  if (Motion.servoOutputActive()) {
-    const bool gimbalDue =
-        !_gimbalPrimed ||
-        static_cast<uint32_t>(nowMs - _lastGimbalAtMs) >= DAT_GIMBAL_PERIOD_MS;
-    if (gimbalDue) {
-      uint8_t payload[DAT_GIMBAL_LEN];
-      writeI16(payload, Motion.servoPanDeg());
-      writeI16(payload + 2, Motion.servoTiltDeg());
-      Dat.add(DAT_GIMBAL, payload, DAT_GIMBAL_LEN);
-      _lastGimbalAtMs = nowMs;
-      _gimbalPrimed = true;
-    }
-  } else {
-    _gimbalPrimed = false;
-  }
-
-  // DAT_US：PAYLOAD = [距离 u16 大端，cm]，0xFFFF 无效。
-  // 500 ms 周期 + 5 cm 边沿；无效值不参与边沿比较，也不刷新基线。
-  if (Ultrasonic::ready()) {
-    const uint16_t usCm = Ultrasonic::distanceCm();
-    const bool usDue =
-        !_usPrimed ||
-        static_cast<uint32_t>(nowMs - _lastUsAtMs) >= DAT_WHEEL_PERIOD_MS;
-    const uint16_t usDelta = usCm > _lastUsCm ? usCm - _lastUsCm : _lastUsCm - usCm;
-    const bool usEdge =
-        _usPrimed && usCm != DAT_INVALID_U16 && _lastUsCm != DAT_INVALID_U16 &&
-        usDelta >= DAT_US_EDGE_RAW &&
-        static_cast<uint32_t>(nowMs - _lastUsEdgeAtMs) >= DAT_EDGE_MIN_INTERVAL_MS;
-    if (usDue || usEdge) {
-      uint8_t payload[2];
-      writeU16(payload, usCm);
-      Dat.add(DAT_US, payload, 2);
-      _lastUsAtMs = nowMs;
-      _lastUsEdgeAtMs = nowMs;
-      _lastUsCm = usCm;
-      _usPrimed = true;
-    }
-  }
-
-  // 0x89 DAT_IR 已废弃（2026-11-13）：红外改为左后轮转速传感器，DO 走 GPIO15，
-  // 转速统一由上面的 DAT_WHEEL 上报，这里不再产生任何帧。
-
-  // DAT_VIDEO_ENDPOINT（0x88）已并入 serviceStablePush() 的稳定数据集。
-
-  // 0x92 DAT_SUB_INFO：2026-11-27 改为「未拿到实测容量就每 5 s 重发」。
-  // 原逻辑只在首次拿到 subFlashMb 时补发一次；如果 0xF6 一直没到（串口/接线问题），
-  // App 会永远停在 0。现在持续重试，一旦 0xF6 到达就不再发（_subInfoPrimed）。
-  if (PeerLink::enabled() && !_subInfoPrimed &&
-      static_cast<uint32_t>(nowMs - _lastSubInfoAtMs) >= DAT_SLOW_PERIOD_MS) {
-    sendSubInfoFrame();
-    _lastSubInfoAtMs = nowMs;
-    if (PeerLink::subFlashMb() != 0) {
-      _subInfoPrimed = true;
-    }
-  }
-
-  // DAT_PEER_INFO：副板**在线**（收到过 0xF3 心跳）就 5 s 转推副板内存。
-  // 2026-11-27：门槛由 ready()（还要求端点 + flags.bit2）降到 online()——
-  // 视频走副板 WiFi 直连时 ready 可能长期不满足，导致 App 一直看不到副板堆栈/内存。
-  if (PeerLink::enabled() && PeerLink::online()) {
-    const bool peerInfoDue =
-        !_peerInfoPrimed ||
-        static_cast<uint32_t>(nowMs - _lastPeerInfoAtMs) >= DAT_SLOW_PERIOD_MS;
-    if (peerInfoDue) {
-      uint8_t payload[DAT_PEER_INFO_LEN];
-      writeU16(payload, PeerLink::psramFreeKb());
-      writeU16(payload + 2, PeerLink::heapFreeKb());
-      writeU16(payload + 4, PeerLink::heapTotalKb());
-      Dat.add(DAT_PEER_INFO, payload, DAT_PEER_INFO_LEN);
-      _lastPeerInfoAtMs = nowMs;
-      _peerInfoPrimed = true;
-    }
-  } else {
-    _peerInfoPrimed = false;
-  }
-}
-
-void CommandManager::serviceStablePush(uint32_t nowMs) {
-  if (!Wifi.hasTcpClient()) {
-    // 没有回程链路时不排队：重连后按广播期重新来一轮。
-    _pushPhase = PushPhase::Idle;
-    return;
-  }
-
-  // 触发源：WiFi 三态跳变（含重连成功 / 掉线）或出口 IP 变化 → 重开广播期。
-  // 这些事件与 App 发没发命令无关（数据.md §3.6）。
-  uint8_t ipNow[4] = {0, 0, 0, 0};
-  Wifi.localIpBytes(ipNow);
-  const uint8_t wifiStateNow = static_cast<uint8_t>(Wifi.state());
-  if (wifiStateNow != _announceWifiState ||
-      std::memcmp(ipNow, _announceIp, sizeof(_announceIp)) != 0) {
-    std::memcpy(_announceIp, ipNow, sizeof(_announceIp));
-    _announceWifiState = wifiStateNow;
-    enterAnnounce(nowMs);
-  }
-  if (_pushPhase == PushPhase::Idle) {
-    enterAnnounce(nowMs);
-  }
-
-  // 超时兜底：App 崩溃 / 丢包不发确认时，10 s 后自己退出广播期。
-  if (_pushPhase == PushPhase::Announce &&
-      static_cast<uint32_t>(nowMs - _announceStartMs) >= STABLE_ANNOUNCE_MAX_MS) {
-    enterStable();
-  }
-
-  const bool roundDue = (_pushPhase == PushPhase::Announce) &&
-                        static_cast<int32_t>(nowMs - _announceNextMs) >= 0;
-  if (roundDue) {
-    _announceNextMs = nowMs + STABLE_ANNOUNCE_PERIOD_MS;
-  }
-  // 稳定期的变化推送按 200 ms 合并；广播期每轮全推，不受限。
-  const bool changeAllowed =
-      static_cast<uint32_t>(nowMs - _lastStablePushMs) >=
-      STABLE_CHANGE_MIN_INTERVAL_MS;
-
-  // 与「上次实际发出」的字节比较：被队列挤掉的帧下一轮还会再触发。
-  auto pushIfChanged = [&](uint8_t type, const uint8_t* payload, uint8_t len,
-                           uint8_t* snap, bool& valid) {
-    const bool changed = !valid || std::memcmp(payload, snap, len) != 0;
-    if (!roundDue && !(changed && changeAllowed)) {
-      return;
-    }
-    Dat.add(type, payload, len);
-    std::memcpy(snap, payload, len);
-    valid = true;
-    _lastStablePushMs = nowMs;
-  };
-
-  // 0x87 主板阶段 / 地址 / 网络三态（含 flags）。
-  uint8_t p87[DAT_INIT_STATE_LEN];
-  if (Wifi.buildInitStatePayload(p87)) {
-    pushIfChanged(DAT_INIT_STATE, p87, DAT_INIT_STATE_LEN, _snapInitState,
-                  _snapInitStateValid);
-  }
-
-  // 0x88 副板视频端点：state / ipv4 / port。
-  uint8_t peerIp[4] = {0, 0, 0, 0};
-  uint16_t peerPort = 0;
-  PeerLink::endpoint(peerIp, &peerPort);
-  uint8_t p88[DAT_VIDEO_ENDPOINT_LEN];
-  p88[0] = PeerLink::ready() ? 1 : 0;
-  for (uint8_t i = 0; i < 4; ++i) {
-    p88[1 + i] = peerIp[i];
-  }
-  writeU16(p88 + 5, peerPort);
-  pushIfChanged(DAT_VIDEO_ENDPOINT, p88, DAT_VIDEO_ENDPOINT_LEN, _snapEndpoint,
-                _snapEndpointValid);
-
-  // 0x8B 设备码（WiFi STA MAC）：运行期恒定，只在广播期推。
-  uint8_t p8b[DAT_DEVICE_ID_LEN] = {0, 0, 0, 0, 0, 0};
-  if (Wifi.macBytes(p8b)) {
-    pushIfChanged(DAT_DEVICE_ID, p8b, DAT_DEVICE_ID_LEN, _snapDeviceId,
-                  _snapDeviceIdValid);
-  }
-
-  // 0x8C Client-Id：运行期恒定，只在广播期推。
-  const String clientId = Ai.clientId();
-  if (clientId.length() == DAT_CLIENT_ID_LEN) {
-    pushIfChanged(DAT_CLIENT_ID,
-                  reinterpret_cast<const uint8_t*>(clientId.c_str()),
-                  DAT_CLIENT_ID_LEN, _snapClientId, _snapClientIdValid);
-  }
-
-  // 0x8D 激活码：首次到达 / 改值时推（变化即推，稳定期同样生效）。
-  const String actCode = Ai.activationCode();
-  if (actCode.length() == DAT_AI_ACTIVATION_LEN) {
-    pushIfChanged(DAT_AI_ACTIVATION,
-                  reinterpret_cast<const uint8_t*>(actCode.c_str()),
-                  DAT_AI_ACTIVATION_LEN, _snapActivation, _snapActivationValid);
-  }
-}
-
-void CommandManager::sendWifiStatus(uint32_t nowMs) {
-  uint8_t payload[DAT_WIFI_STATUS_LEN];
-  payload[0] = static_cast<uint8_t>(Wifi.mode());
-  payload[1] = static_cast<uint8_t>(Wifi.state());
-  Wifi.localIpBytes(&payload[2]);
-  // 未连网络时 RSSI 无意义，用 0xFFFF 表示不可用。
-  writeU16(payload + 6,
-           Wifi.state() == WifiState::Disconnected
-               ? DAT_INVALID_U16
-               : static_cast<uint16_t>(static_cast<int16_t>(Wifi.rssi())));
-  Dat.add(DAT_WIFI_STATUS, payload, DAT_WIFI_STATUS_LEN);
-  _lastWifiStatusAtMs = nowMs;
-  _lastWifiMode = payload[0];
-  _lastWifiState = payload[1];
-  _wifiStatusPrimed = true;
-}
-
-void CommandManager::sendDeviceInfoRound() {
-  // DAT_INFO 拆成三个定长 TYPE，PAYLOAD 内不再带子类型字节。
-  uint8_t version[DAT_INFO_VERSION_LEN];
-  std::memset(version, 0, sizeof(version));
-  version[0] = FW_MAJOR;
-  version[1] = FW_MINOR;
-  version[2] = FW_PATCH;
-  version[3] = PROTOCOL_VERSION;
-  // 型号固定 ASCII 16 B，不足补 0x00，不得含中文。
-  std::memcpy(version + 4, MODEL_NAME, sizeof(MODEL_NAME) - 1);
-  Dat.add(DAT_INFO_VERSION, version, DAT_INFO_VERSION_LEN);
-
-  uint8_t power[DAT_INFO_POWER_LEN];
-  power[0] = BATTERY_CELLS;
-  power[1] = BATTERY_CHEMISTRY;
-  writeU16(power + 2, WHEEL_DIAMETER_MM);  // 只报 mm，App 自行换算
-  power[4] = MAX_GEAR_PERCENT;
-  Dat.add(DAT_INFO_POWER, power, DAT_INFO_POWER_LEN);
-
-  const uint32_t flashBytes = ESP.getFlashChipSize();
-  const uint32_t psramBytes = ESP.getPsramSize();
-  const uint16_t flashMb =
-      flashBytes == 0 ? DAT_INVALID_U16
-                      : static_cast<uint16_t>(flashBytes / (1024UL * 1024UL));
-  const uint16_t psramKb = psramBytes == 0 ? 0 : memoryKb(psramBytes);
-
-  uint8_t storage[DAT_INFO_STORAGE_LEN];
-  writeU16(storage, flashMb);
-  writeU16(storage + 2, psramKb);
-  // 能力位图：屏幕按 TFT_ENABLE 置位；云台 / 超声按编译开关与副板握手情况置位。
-  uint16_t caps = 0;
-#if TFT_ENABLE
-  caps |= CAP_DISPLAY;
-#endif
-#if GIMBAL_ENABLE
-  caps |= CAP_GIMBAL;
-#endif
-#if ULTRASONIC_ENABLE
-  caps |= CAP_US;
-#endif
-  writeU16(storage + 4, caps);
-  Dat.add(DAT_INFO_STORAGE, storage, DAT_INFO_STORAGE_LEN);
-
-  // 0x92 DAT_SUB_INFO：副板信息。型号是固定标识；容量与剩余全部来自副板 0xF6 / 0xF3
-  // 的运行时实测值（2026-11-26 起不再用副板工程配置常量）。副板未上报时填 0，App 显示「—」。
-  // 若此刻副板还没上报，_subInfoPrimed 保持 false，等数据到位在 sendDatIfDue() 里补发。
-  sendSubInfoFrame();
-  _subInfoPrimed = PeerLink::subFlashMb() != 0;
-
-  // 一次性数据一轮：内存/日志统计只在这里发出（握手或 CMD_REQ_INFO 补拉）。
-  const uint32_t psramSize = ESP.getPsramSize();
-  const uint16_t ramFree = memoryKb(ESP.getFreeHeap());
-  const uint16_t ramMin = memoryKb(ESP.getMinFreeHeap());
-  const uint16_t psramFree =
-      psramSize > 0 ? memoryKb(ESP.getFreePsram()) : DAT_INVALID_U16;
-  const uint16_t psramMin =
-      psramSize > 0 ? memoryKb(ESP.getMinFreePsram()) : DAT_INVALID_U16;
-  const uint32_t uptimeSeconds = millis() / 1000;
-  const uint32_t logDropped = Log.droppedCount();
-
-  uint8_t memory[DAT_MEM_LEN];
-  writeU16(memory, ramFree);
-  writeU16(memory + 2, psramFree);
-  writeU16(memory + 4, ramMin);
-  writeU16(memory + 6, psramMin);
-  writeU16(memory + 8, static_cast<uint16_t>(uptimeSeconds >> 16));
-  writeU16(memory + 10, static_cast<uint16_t>(uptimeSeconds & 0xFFFFU));
-  const uint16_t logPending = Log.pendingCount();
-  memory[12] = logPending > 0xFF ? 0xFF : static_cast<uint8_t>(logPending);
-  memory[13] = 0xFF;
-  writeU16(memory + 14, logDropped > 0xFFFEU ? static_cast<uint16_t>(0xFFFE)
-                                             : static_cast<uint16_t>(logDropped));
-  Dat.add(DAT_MEM, memory, DAT_MEM_LEN);
-}
-
-void CommandManager::sendSubInfoFrame() {
-  // 0x92 DAT_SUB_INFO（LEN=16）：型号 8 B + Flash MB + PSRAM MB + PSRAM 剩余 KB + 堆剩余 KB。
-  // 全部取副板运行时实测（0xF6 容量 / 0xF3 心跳）；未上报的项填 0，App 显示「—」。
-  uint8_t subInfo[DAT_SUB_INFO_LEN];
-  std::memset(subInfo, 0, sizeof(subInfo));
-  std::memcpy(subInfo, "JL-Video", 8);
-  writeU16(subInfo + 8, PeerLink::subFlashMb());
-  writeU16(subInfo + 10, PeerLink::subPsramMb());
-  writeU16(subInfo + 12, PeerLink::psramFreeKb());
-  writeU16(subInfo + 14, PeerLink::heapFreeKb());
-  Dat.add(DAT_SUB_INFO, subInfo, DAT_SUB_INFO_LEN);
 }
 
 void CommandManager::pollPeerCmdResult() {

@@ -32,7 +32,8 @@ import kotlin.math.hypot
 /** 死区：拖拽幅度小于半径的这个比例视为回中，不发方向 */
 const val JOYSTICK_DEAD_ZONE = 0.22f
 
-/** 统一节拍：按住期间约 40ms 下发一帧（40ms 覆盖模型，120ms 无新帧由固件自停） */
+/** 统一节拍：按住期间 50 ms 下发一帧（20 Hz；120 ms 无新帧由固件自停）。
+ *  注：历史注释写「40 ms」是笔误，实际值一直是 50 ms；2026-11-30 校正。 */
 const val SEND_PERIOD_MS = 50L
 
 /** 八方位 */

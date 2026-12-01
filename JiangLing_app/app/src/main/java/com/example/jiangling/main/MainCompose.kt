@@ -45,7 +45,6 @@ import com.example.jiangling.data.MainViewModel
 import com.example.jiangling.main.cmd.CommandCompose
 import com.example.jiangling.main.cmdview.CommandReferenceCompose
 import com.example.jiangling.main.control.ControlCompose
-import com.example.jiangling.main.debug.DetailCompose
 import com.example.jiangling.main.debug.LogCompose
 
 /*
@@ -60,7 +59,7 @@ import com.example.jiangling.main.debug.LogCompose
  *  │  一级页面（Home / Debug）:                                          │
  *  │    左 [切换按钮] 26dp [江灵 + 连接状态小字]   ← 尾部占位             │
  *  │                                                                     │
- *  │  二级页面（Detail / Log / Command）:                                │
+ *  │  二级页面（Log / Command / 详细操控）:                              │
  *  │    左 [← 返回箭头] 26dp [页面标题 + 连接状态小字]   ← 尾部占位       │
  *  ├─────────────────────────────────────────────────────────────────────┤
  *  │                                                                     │
@@ -68,7 +67,6 @@ import com.example.jiangling.main.debug.LogCompose
  *  │                                                                     │
  *  │    Route.HOME     → HomeScreen     （控制页：方向键盘 + 摄像头占位）   │
  *  │    Route.DEBUG    → DebugScreen    （调试页：扫描 + 命令 + 入口）     │
- *  │    Route.DETAIL   → DetailCompose   （详细数据）                      │
  *  │    Route.LOGS     → LogCompose      （运行日志）                      │
  *  │    Route.COMMANDS → CommandCompose  （命令记录）                      │
  *  │                                                                     │
@@ -129,7 +127,6 @@ private enum class Route {
     DEBUG,      // 调试页：WiFi 列表 + 命令发送 + 入口列表
 
     // ========== 二级页面（从首页 / 调试页进入，TopBar 切换按钮变返回箭头）==========
-    DETAIL,     // 详细页：电量、速度、运行状态
     CONTROL,    // 详细操控：横屏专页，视频占位 + 轮盘/云台（无 TopBar）
     LOGS,       // 运行日志：板子推送的日志
     COMMANDS,   // 命令记录：发送的命令 + 回执（0x8E / 0x8F）
@@ -142,7 +139,7 @@ private enum class Route {
  * 新加的二级页面（比如 SETTINGS）记得加到这里。
  */
 private fun Route.isSecondary(): Boolean =
-    this == Route.DETAIL || this == Route.CONTROL || this == Route.LOGS ||
+    this == Route.CONTROL || this == Route.LOGS ||
         this == Route.COMMANDS || this == Route.CMD_VIEW
 
 /**
@@ -152,7 +149,6 @@ private fun Route.isSecondary(): Boolean =
  */
 private fun Route.displayTitle(): String = when (this) {
     Route.HOME, Route.DEBUG -> "江灵"
-    Route.DETAIL -> "详细数据"
     Route.CONTROL -> "详细操控"
     Route.LOGS -> "运行日志"
     Route.COMMANDS -> "命令记录"
@@ -242,15 +238,12 @@ fun JiangLingApp(viewModel: MainViewModel) {
 
                 Route.DEBUG -> DebugScreen(
                     viewModel = viewModel,
-                    onOpenDetail   = { route = Route.DETAIL },
                     onOpenLogs     = { route = Route.LOGS },
                     onOpenCommands = { route = Route.COMMANDS },
                     onOpenCmdView  = { route = Route.CMD_VIEW }
                 )
 
                 // ---- 二级页面 ----
-                Route.DETAIL -> DetailCompose(viewModel = viewModel)
-
                 Route.CONTROL -> ControlCompose(
                     viewModel = viewModel,
                     onBack = { route = Route.HOME }

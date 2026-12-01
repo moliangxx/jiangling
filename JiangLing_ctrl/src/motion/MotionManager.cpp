@@ -2,7 +2,7 @@
  * motion/MotionManager.cpp —— 运动统筹实现
  *
  * 只有一套执行路径：Cmd 校验通过后同步回调 execute()，这里直接写电机；
- * 0xEB 的新帧覆盖旧帧，120ms 内没有新帧由 update() 停车。
+ * 0xEB 每帧即刻落地（2026-11-30 起不再经 20ms 节拍），120ms 内没有新帧由 update() 停车。
  */
 #include "MotionManager.h"
 
@@ -25,14 +25,6 @@ void MotionManager::begin(uint32_t nowMs) {
   _servo.begin(nowMs);
   _vectorActive = false;
   _lastVectorMs = nowMs;
-  _movePending = false;
-  _pendingDrive = 0;
-  _pendingTurn = 0;
-  _lastMoveApplyMs = nowMs;
-  _gimbalPending = false;
-  _pendingPanDir = 0;
-  _pendingTiltDir = 0;
-  _lastGimbalApplyMs = nowMs;
   _lastMoveSeq = 0;
   _lastMoveRaw[0] = MOVE_PAYLOAD_BIAS;
   _lastMoveRaw[1] = MOVE_PAYLOAD_BIAS;
@@ -115,61 +107,9 @@ void MotionManager::update(uint32_t nowMs) {
   selfTestTick(nowMs);
   return;
 #endif
-  // 2026-11-27「最新覆盖」：0xEB / 0xEC 只在缓存里留最后一帧，按 VECTOR_APPLY_MS 落地。
-  // 网络侧一次读到多帧时，中间帧被覆盖丢弃，不会出现「执行完队列里 10 帧才轮到最新指令」。
-  if (_movePending &&
-      static_cast<uint32_t>(nowMs - _lastMoveApplyMs) >= VECTOR_APPLY_MS) {
-    _movePending = false;
-    _lastMoveApplyMs = nowMs;
-    int leftPercent = 0;
-    int rightPercent = 0;
-    composeWheels(_pendingDrive, _pendingTurn, &leftPercent, &rightPercent);
-    _motion.wheels(leftPercent, rightPercent, nowMs);
-    // 2026-11-28 取证：把「载荷 → 合成后的左右轮百分比」打出来（走文本日志推到 App）。
-    // 只在两轴变化且距上次 ≥200ms 时打一行，避免 20ms 节拍刷屏。
-    static int s_loggedDrive = 0x7FFF;
-    static int s_loggedTurn = 0x7FFF;
-    static uint32_t s_vecLogMs = 0;
-    if ((_pendingDrive != s_loggedDrive || _pendingTurn != s_loggedTurn) &&
-        static_cast<uint32_t>(nowMs - s_vecLogMs) >= 200) {
-      s_loggedDrive = _pendingDrive;
-      s_loggedTurn = _pendingTurn;
-      s_vecLogMs = nowMs;
-      // 2026-11-28 四层取证（一行看全，专门查负值在哪一步被吃掉）：
-      //   rx   = 线上两个原始载荷字节（28,128 就是 d=-100,T=0）
-      //   fwd/turn = moveDelta() 的返回值（带符号）
-      //   L/R  = composeWheels() 合成后的有符号百分比
-      //   pwm  = MotionControl 换算出的 0~255 幅值（方向由 L/R 的符号决定，这里只剩幅值）
-      char vecText[160];
-      snprintf(vecText, sizeof(vecText),
-               "MOTOR seq=%u rx=%u,%u fwd=%d turn=%d -> L=%d R=%d pwm=%u/%u",
-               static_cast<unsigned>(_lastMoveSeq),
-               static_cast<unsigned>(_lastMoveRaw[0]),
-               static_cast<unsigned>(_lastMoveRaw[1]),
-               _pendingDrive, _pendingTurn, leftPercent, rightPercent,
-               static_cast<unsigned>(_motion.leftPwm()),
-               static_cast<unsigned>(_motion.rightPwm()));
-      JL_LOGTI(vecText);
-      // 第四层：引脚真实电平（含取反之后的结果）。与上一行同一节拍，
-      // 读回是 IN1=1/IN2=0/STBY=1/PWM=1023 才说明代码这一层已经写对。
-      char pinText[96];
-      Motor::formatPins(pinText, sizeof(pinText));
-      JL_LOGTI(pinText);
-    }
-    if (_pendingDrive == 0 && _pendingTurn == 0) {
-      _vectorActive = false;
-    } else {
-      _vectorActive = true;
-      _lastVectorMs = nowMs;
-    }
-  }
-  if (_gimbalPending &&
-      static_cast<uint32_t>(nowMs - _lastGimbalApplyMs) >= VECTOR_APPLY_MS) {
-    _gimbalPending = false;
-    _lastGimbalApplyMs = nowMs;
-    _servo.move(_pendingPanDir, _pendingTiltDir, nowMs);
-  }
-  // 离散命令仍是 MotionControl 内的 1000ms 兜底（本轮未改）。
+  // 2026-11-30：0xEB/0xEC 已在 execute() 收到帧的同一调用栈直接落地，
+  // 这里不再有 20ms 节拍缓存，只负责超时停车，不再写任何电机/舵机输出。
+  // 离散命令仍是 MotionControl 内的 1000ms 兜底。
   if (_motion.update(nowMs)) {
     JL_LOGD(LOG_MOD_MOTOR, MOTOR_LOG_TIMEOUT_AUTO_STOP,
             LOG_SERIAL_TEXT("Motion: no discrete frame in 1000 ms; auto stop."));
@@ -192,9 +132,8 @@ void MotionManager::update(uint32_t nowMs) {
 void MotionManager::stopAll(uint32_t nowMs) {
   // 清向量计时，避免 120ms 到点再停一次、再打一条日志。
   _vectorActive = false;
-  // 停止优先：缓存里还没落地的旧帧一并作废，防止停完又被 20ms 节拍重启。
-  _movePending = false;
-  _gimbalPending = false;
+  // 停止优先：0xEB 已收帧即执行、无缓存，这里只需把输出和计时一起归零，
+  // 不存在「停完又被节拍重启」的问题。
   _motion.stop(nowMs);
   _servo.stop(nowMs);
 }
@@ -257,9 +196,8 @@ void MotionManager::execute(uint8_t seq, uint8_t cmdType,
     case CMD_LEFT:
     case CMD_RIGHT: {
       const uint8_t level = payload[0];
-      // 离散命令接管输出，之前的向量计时与缓存作废。
+      // 离散命令接管输出，之前的向量计时作废（0xEB 已收帧即执行，无缓存）。
       _vectorActive = false;
-      _movePending = false;
       _motion.discrete(cmdType, level, nowMs);
       return;
     }
@@ -281,39 +219,68 @@ void MotionManager::execute(uint8_t seq, uint8_t cmdType,
                static_cast<unsigned>(payload[1]));
       TFT.showCommand(String(screenText));
 #endif
-      _pendingDrive = fwd;
-      _pendingTurn = trn;
-      _movePending = true;
+      // 2026-11-30 收帧即执行：在 Cmd 的同步回调里直接合成左右轮并写电机，
+      // 不再等 update() 的 20ms 节拍。低延迟操控的关键路径，函数内无阻塞。
+      int leftPercent = 0;
+      int rightPercent = 0;
+      composeWheels(fwd, trn, &leftPercent, &rightPercent);
+      _motion.wheels(leftPercent, rightPercent, nowMs);
       if (fwd == 0 && trn == 0) {
-        // (128,128) 等价停车：清计时（仍走节拍执行一次 0/0）。
-        _vectorActive = false;
+        _vectorActive = false;  // (128,128) 等价停车
       } else {
         _vectorActive = true;
         _lastVectorMs = nowMs;
+      }
+      // 2026-11-28 四层取证（一行看全，专门查负值在哪一步被吃掉）：
+      //   rx   = 线上两个原始载荷字节（28,128 就是 d=-100,T=0）
+      //   fwd/turn = moveDelta() 的返回值（带符号）
+      //   L/R  = composeWheels() 合成后的有符号百分比
+      //   pwm  = MotionControl 换算出的 0~255 幅值（方向由 L/R 的符号决定，这里只剩幅值）
+      // 只在两轴变化且距上次 ≥200ms 时打一行；改为收帧即执行后，日志与实际写电机同一时刻。
+      static int s_loggedDrive = 0x7FFF;
+      static int s_loggedTurn = 0x7FFF;
+      static uint32_t s_vecLogMs = 0;
+      if ((fwd != s_loggedDrive || trn != s_loggedTurn) &&
+          static_cast<uint32_t>(nowMs - s_vecLogMs) >= 200) {
+        s_loggedDrive = fwd;
+        s_loggedTurn = trn;
+        s_vecLogMs = nowMs;
+        char vecText[160];
+        snprintf(vecText, sizeof(vecText),
+                 "MOTOR seq=%u rx=%u,%u fwd=%d turn=%d -> L=%d R=%d pwm=%u/%u",
+                 static_cast<unsigned>(_lastMoveSeq),
+                 static_cast<unsigned>(_lastMoveRaw[0]),
+                 static_cast<unsigned>(_lastMoveRaw[1]),
+                 fwd, trn, leftPercent, rightPercent,
+                 static_cast<unsigned>(_motion.leftPwm()),
+                 static_cast<unsigned>(_motion.rightPwm()));
+        JL_LOGTI(vecText);
+        // 第四层：引脚真实电平（含取反之后的结果）。
+        char pinText[96];
+        Motor::formatPins(pinText, sizeof(pinText));
+        JL_LOGTI(pinText);
       }
       return;
     }
     case CMD_GIMBAL_VECTOR: {
       // 向量步进：只取符号，每帧各轴 1°；与 0xEB 同频，120 ms 无新帧即停。
-      // 2026-11-27：与 0xEB 一样只留最新一帧，20ms 节拍执行，不逐帧排队。
-      _pendingPanDir = static_cast<int8_t>(payload[0]);
-      _pendingTiltDir = static_cast<int8_t>(payload[1]);
-      _gimbalPending = true;
+      // 2026-11-30：同样是收帧即执行，不再等 20ms 节拍。
+      const int panDir = static_cast<int8_t>(payload[0]);
+      const int tiltDir = static_cast<int8_t>(payload[1]);
+      _servo.move(panDir, tiltDir, nowMs);
 #if TFT_ENABLE
       char screenText[24];
-      snprintf(screenText, sizeof(screenText), "CMD EC %d %d",
-               static_cast<int>(_pendingPanDir), static_cast<int>(_pendingTiltDir));
+      snprintf(screenText, sizeof(screenText), "CMD EC %d %d", panDir, tiltDir);
       TFT.showCommand(String(screenText));
 #endif
       return;
     }
     case CMD_PITCH:
       // 位置型命令保留：0~255 → 0~180°，显式设置，不参与流式控制。
-      _gimbalPending = false;  // 位置命令优先，丢掉还没落地的向量帧
+      // 0xEC 已收帧即执行，无缓存需作废。
       _servo.setPitchRaw(payload[0]);
       return;
     case CMD_YAW:
-      _gimbalPending = false;
       _servo.setYawRaw(payload[0]);
       return;
     default:

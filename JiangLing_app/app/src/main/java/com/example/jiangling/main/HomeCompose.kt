@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -433,12 +434,22 @@ fun HomeScreen(viewModel: MainViewModel, onOpenDetail: () -> Unit) {
         }
 
         // 语音开关（2026-11-28）：圆形改为圆角矩形，固定放首页底部、水平居中。
+        // 2026-11-29：语音胶囊左侧加「喇叭」按钮（0xD6 CMD_SPEAKER_PLAY，长短鸣由固件实现）。
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 10.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            HornCircleButton(
+                size = HOME_VOICE_SIZE,
+                dark = true,
+                onClick = {
+                    viewModel.sendCommand(M.CMD_SPEAKER_PLAY, M.SPEAKER_PLAY_SHORT)
+                }
+            )
+            Spacer(Modifier.size(12.dp))
             VoicePillButton(
                 on = voiceOn,
                 onClick = onToggleVoice,
@@ -569,12 +580,13 @@ private fun WheelUnit(caption: String, content: @Composable () -> Unit) {
  * 标题栏与摄像头之间的状态行。
  *
  * 左：WiFi（图标 + 百分比），靠左；
- * 右：速度 `x.x m/s`、电量（图标 + 百分比）。
+ * 右：前方障碍距离、速度 `x.x m/s`、电量（图标 + 百分比）。
  *
  * 更新来源（无数据时显示「—」占位，不写死灰字）：
  * - WiFi 百分比：由 DAT_WIFI_STATUS 的 RSSI（dBm）换算 → `status.wifiRssi`
  * - 电量：DAT_BAT 电压换算出的百分比 → `status.battery`
  * - 速度：DAT_WHEEL 单路轮速换算 → `status.speed`
+ * - 障碍距离：DAT_US(0x81) 原始 cm → `status.obstacleDistance`（固件未接入时保持 null）
  */
 @Composable
 private fun HomeStatusRow(status: CarStatus, modifier: Modifier = Modifier) {
@@ -598,7 +610,18 @@ private fun HomeStatusRow(status: CarStatus, modifier: Modifier = Modifier) {
 
         Spacer(Modifier.weight(1f))
 
-        // ---- 右：速度 + 电量 ----
+        // ---- 右：障碍距离 + 速度 + 电量 ----
+        val obstacle = status.obstacleDistance
+        Text(
+            text = obstacle?.let { "障碍 $it cm" } ?: "障碍 —",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (obstacle == null) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+        )
+        Spacer(Modifier.size(10.dp))
         Text(
             text = speed?.let { "%.1f m/s".format(it) } ?: "—",
             style = MaterialTheme.typography.labelLarge,
@@ -730,6 +753,36 @@ private fun PhotoCircleButton(
         contentAlignment = Alignment.Center
     ) {
         Text("拍", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * 首页喇叭按钮（2026-11-29）：发 `0xD6 CMD_SPEAKER_PLAY`，参数 0 = 短鸣。
+ *
+ * 与语音胶囊同高、同暗色风格；喇叭由车端功放出声，App 只发命令。
+ */
+@Composable
+private fun HornCircleButton(
+    size: Dp,
+    onClick: () -> Unit,
+    dark: Boolean = true
+) {
+    val bg = if (dark) Color(0xFF2B2B2B) else MaterialTheme.colorScheme.surfaceVariant
+    val fg = if (dark) Color.White else MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Campaign,
+            contentDescription = "播放喇叭",
+            tint = fg,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 

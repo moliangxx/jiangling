@@ -80,7 +80,7 @@ class Command {
                          uint8_t reason);
 
     // 取走「握手成功后补一轮 DAT_INFO」标志（一次性）。
-    // Wifi 在 DAT_ACK 写完后调用，随后由 CommandMgr.sendDeviceInfoRound() 补齐。
+    // Wifi 在 DAT_ACK 写完后调用，随后由 OneShotData.sendInfoRound() 补齐。
     bool consumeInfoRound();
 
     // 取走「命令已回执、需要执行待办动作」标志（一次性）。

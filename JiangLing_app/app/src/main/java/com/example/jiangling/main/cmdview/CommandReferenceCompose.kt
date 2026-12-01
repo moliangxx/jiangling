@@ -36,152 +36,38 @@ private data class CommandInfo(
 )
 
 /**
- * App 实际会发送的命令清单。
+ * App 实际登记/会发送的命令清单（2026-12-01 按 M.kt 常量与协议 23 全量刷新）。
  *
- * 2026-11-28 起不再收录配网命令 `0xC4`/`0xC5`/`0xC6`/`0xC8`/`0xC9`：固件侧已整组废弃
- * （回 reason=4 + `0x9F result=2`），App 也不再发送；WiFi 凭据只走 `0xCF` 添加 / `0xD5` 删除。
- * `0xCA` 恢复出厂仍由固件保留，但 App 已没有入口，故同样不收录。
+ * TYPE = 0xC0 | KIND_TYPE（KIND_CMD 区）。以前的表停留在协议早期：
+ *  - `0xE1~0xE4`（前进/后退/左转/右转）已在 2026-11-28 废弃，固件回 reason=4；
+ *  - `0xEB CMD_MOVE` / `0xEC CMD_GIMBAL_VECTOR` 当时误标"App 没有实现"，
+ *    实际 App 已用摇杆/D-pad 持续下发，是本次补录的重点。
  *
- * 未收录：`0xEB CMD_MOVE_VECTOR`（摇杆向量运动）——协议文档已定义，
- * 但 App 没有对应常量、组装与发送逻辑，固件也尚未实现，因此不列入。
+ * 不收录：配网命令 `0xC4~0xCA`（固件整组废弃）；无 App 入口的保代码。
  */
 private val commands = listOf(
-    CommandInfo(
-        function = "会话初始化",
-        zone = "系统",
-        typeHex = "0xC0",
-        decValue = "22",
-        decNote = "协议版本号（PROTOCOL_VERSION）",
-        special = "SEQ=0、免去重；每次新会话第一帧；回执 0x8E(cmdType=0xC0)，版本不匹配回 reason=1"
-    ),
-    CommandInfo(
-        function = "查询序列号",
-        zone = "系统",
-        typeHex = "0xC1",
-        decValue = "0~255",
-        decNote = "要查询的 targetSeq",
-        special = "调试用；回执 0x8E reason=0"
-    ),
-    CommandInfo(
-        function = "请求设备信息",
-        zone = "系统",
-        typeHex = "0xC2",
-        decValue = "—",
-        decNote = "无参数（LEN=0）",
-        special = "0x8E reason=0 后补发一轮 DAT_INFO（0x83→0x84→0x85→0x90）"
-    ),
-    CommandInfo(
-        function = "查询 WiFi 状态",
-        zone = "系统",
-        typeHex = "0xC7",
-        decValue = "—",
-        decNote = "无参数（LEN=0）",
-        special = "0x8E reason=0 后补一帧 DAT_WIFI_STATUS(0x86)"
-    ),
-    CommandInfo(
-        function = "音频自检",
-        zone = "音频",
-        typeHex = "0xD0",
-        decValue = "0 / 1 / 2",
-        decNote = "0=启动提示音，1=1 kHz/200 ms 测试音，2=停止",
-        special = "0x8E reason=0；0x8F state 1/2/4"
-    ),
-    CommandInfo(
-        function = "音量调节",
-        zone = "音频",
-        typeHex = "0xD1",
-        decValue = "0~100",
-        decNote = "音量百分比：0 静音，100 满量程",
-        special = "响度上限由功放 GAIN 决定；回执 0x8E reason=0"
-    ),
-    CommandInfo(
-        function = "录音并自动回放",
-        zone = "音频",
-        typeHex = "0xD2",
-        decValue = "1~10",
-        decNote = "录音时长（秒）",
-        special = "录完由设备自动回放；0 或 >10 回 reason=2；0x8E reason=0 → 0x8F state=1/4"
-    ),
-    CommandInfo(
-        function = "请求录音",
-        zone = "音频",
-        typeHex = "0xD3",
-        decValue = "—",
-        decNote = "无参数（LEN=0）",
-        special = "固件未实现，回 0x8E reason=3；App 由 DAT_REQ 请求码 2 触发"
-    ),
-    CommandInfo(
-        function = "急停",
-        zone = "运动",
-        typeHex = "0xE0",
-        decValue = "—",
-        decNote = "无参数（LEN=0）",
-        special = "最高优先级；回执 0x8E reason=0"
-    ),
-    CommandInfo(
-        function = "前进",
-        zone = "运动",
-        typeHex = "0xE1",
-        decValue = "0~100",
-        decNote = "最大线速度百分比",
-        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
-    ),
-    CommandInfo(
-        function = "后退",
-        zone = "运动",
-        typeHex = "0xE2",
-        decValue = "0~100",
-        decNote = "最大线速度百分比",
-        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
-    ),
-    CommandInfo(
-        function = "原地左转",
-        zone = "运动",
-        typeHex = "0xE3",
-        decValue = "0~100",
-        decNote = "最大角速度百分比",
-        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
-    ),
-    CommandInfo(
-        function = "原地右转",
-        zone = "运动",
-        typeHex = "0xE4",
-        decValue = "0~100",
-        decNote = "最大角速度百分比",
-        special = "1 s 内无新命令自动停止；回执 0x8E reason=0"
-    ),
-    CommandInfo(
-        function = "云台俯仰",
-        zone = "运动",
-        typeHex = "0xE5",
-        decValue = "0~255",
-        decNote = "线性映射 0°~180°",
-        special = "无云台硬件 0x8F state=2 reason=1"
-    ),
-    CommandInfo(
-        function = "云台水平",
-        zone = "运动",
-        typeHex = "0xE6",
-        decValue = "0~255",
-        decNote = "线性映射 0°~180°",
-        special = "无云台硬件 0x8F state=2 reason=1"
-    ),
-    CommandInfo(
-        function = "横向左移",
-        zone = "运动",
-        typeHex = "0xE7",
-        decValue = "0~100",
-        decNote = "横移最大速度百分比",
-        special = "固件未实现，回 0x8E reason=4（本机型不支持）"
-    ),
-    CommandInfo(
-        function = "横向右移",
-        zone = "运动",
-        typeHex = "0xE8",
-        decValue = "0~100",
-        decNote = "横移最大速度百分比",
-        special = "固件未实现，回 0x8E reason=4（本机型不支持）"
-    )
+    CommandInfo("会话初始化", "系统", "0xC0", "协议版本", "PROTOCOL_VERSION=23", "SEQ=0、免去重；新会话第一帧；版本不匹配回 reason=1"),
+    CommandInfo("查询序列号", "系统", "0xC1", "0~255", "targetSeq", "调试用；回执 0x8E reason=0"),
+    CommandInfo("请求设备信息", "系统", "0xC2", "—", "无参数 LEN=0", "回执后补发一轮 DAT_INFO（0x83→0x84→0x85→0x90）"),
+    CommandInfo("查询 WiFi 状态", "系统", "0xC7", "—", "无参数 LEN=0", "回执后补一帧 DAT_WIFI_STATUS(0x86)"),
+    CommandInfo("拍照", "系统", "0xCC", "—", "无参数 LEN=0", "主板经板间 0xF1 转副板；结果走 0x93，图由 App HTTP 直取"),
+    CommandInfo("拍照状态", "系统", "0xCD", "0~255", "photoId", "查询指定照片的抓取状态"),
+    CommandInfo("查看板子 WiFi", "系统", "0xCE", "—", "无参数 LEN=0", "逐条走 0x96，结束标志 0x9F(result=1)"),
+    CommandInfo("添加 WiFi", "系统", "0xCF", "变长", "[len][SSID][len][密码]", "只写存储不换网；密码不写进命令记录 content"),
+    CommandInfo("删除 WiFi", "系统", "0xD5", "0~3", "槽位序号", "槽 0 出厂默认不可删，回 result=2（未执行）"),
+    CommandInfo("音频自检", "音频", "0xD0", "0 / 1 / 2", "0=上电提示音 1=1kHz 2=停止", "回执 0x8E reason=0；0x8F state 1/2/4"),
+    CommandInfo("音量调节", "音频", "0xD1", "0~100", "音量百分比", "响度上限由功放 GAIN 决定；回执 0x8E reason=0"),
+    CommandInfo("录音并回放", "音频", "0xD2", "1~10", "录音秒数", "录完自动回放；0 或 >10 回 reason=2"),
+    CommandInfo("请求录音", "音频", "0xD3", "—", "无参数 LEN=0", "App 实际由 DAT_REQ 请求码 2 触发"),
+    CommandInfo("语音控制", "音频", "0xD4", "0 / 1 / 2", "0=开始 1=停止 2=只打断", "固件接 AI 语音会话"),
+    CommandInfo("喇叭播放", "音频", "0xD6", "0~3", "提示音编号", "短/长提示音"),
+    CommandInfo("急停", "运动", "0xE0", "—", "无参数 LEN=0", "最高优先级，立即停车；回执 0x8E reason=0"),
+    CommandInfo("云台俯仰", "运动", "0xE5", "0~255", "线性映射 0°~180°", "位置型；每条立即执行"),
+    CommandInfo("云台水平", "运动", "0xE6", "0~255", "线性映射 0°~180°", "位置型；每条立即执行"),
+    CommandInfo("横向左移", "运动", "0xE7", "0~100", "横移速度百分比", "固件未实现（本机型差速轮），回 0x8E reason=4"),
+    CommandInfo("横向右移", "运动", "0xE8", "0~100", "横移速度百分比", "固件未实现（本机型差速轮），回 0x8E reason=4"),
+    CommandInfo("移动矢量", "运动", "0xEB", "2B [前后][转向]", "各 27~229，偏置 128", "摇杆/D-pad 20Hz 下发；收帧即执行，120ms 无新帧自停"),
+    CommandInfo("云台矢量", "运动", "0xEC", "2B [pan][tilt]", "int8 只取符号 ±1/0", "云台轮盘下发；每条该轴转 1°，120ms 无新帧停转")
 )
 
 /**

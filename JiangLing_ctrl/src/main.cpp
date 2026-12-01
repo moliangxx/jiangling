@@ -11,6 +11,7 @@
  * 分工红线：命令的执行结果一律走 dat（comm/dat），异常状况一律走 log（comm/log）。
  */
 #include <Arduino.h>
+#include <cstring>
 // 双引号通常用于项目自己的头文件；尖括号用于 Arduino/库提供的头文件。
 #include "config/Pin.h"
 #include "ai/AiConfig.h"
@@ -32,7 +33,28 @@ using namespace JiangLingProtocol;
 // setup 失败后 Arduino 仍会继续调用 loop；用此标志保持程序在安全空闲状态。
 namespace {
 bool appReady = false;
+
+// 2026-12-01 启动摘要：setup 阶段的 [BOOT] 里程碑同时累积成一段文本，
+// 供 WiFi 会话建立后以 LOG 帧发给 App（电池供电拔串口时也能看到启动过程）。
+// 固定缓冲、只写一次，避免 String 在启动阶段反复分配。
+char g_bootSummary[320] = {0};
+size_t g_bootSummaryLen = 0;
+
+void appendBoot(const char* line) {
+  if (g_bootSummaryLen + 1 >= sizeof(g_bootSummary)) {
+    return;  // 缓冲满，静默丢弃后续里程碑（不影响启动本身）
+  }
+  const size_t n = strlen(line);
+  const size_t room = sizeof(g_bootSummary) - g_bootSummaryLen - 1;
+  const size_t copy = n < room ? n : room;
+  memcpy(g_bootSummary + g_bootSummaryLen, line, copy);
+  g_bootSummaryLen += copy;
+  g_bootSummary[g_bootSummaryLen] = 0;
 }
+}  // namespace
+
+// 供 CommandManager::onClientAttached() 在清日志后把启动摘要入队。
+const char* bootSummaryText() { return g_bootSummary; }
 
 // Arduino 框架在上电或复位后自动调用 setup() 一次。
 void setup() {
@@ -48,6 +70,7 @@ void setup() {
   delay(300);
   Serial.println();
   Serial.println("[BOOT] 1/5 setup begin");
+  appendBoot("[BOOT] 1/5 setup begin; ");
   JL_LOGI(LOG_MOD_SYSTEM, SYS_LOG_BANNER,
            LOG_SERIAL_TEXT("=== JiangLing AI display demo ==="));
 
@@ -64,11 +87,13 @@ void setup() {
   // 行为取舍：屏幕失败只降级为「无显示」，网络照常启动，保证还能连上去看日志。
   if (!TFT.init()) {
     Serial.println("[BOOT] 2/5 TFT init FAIL (SPIFFS/font/pins); continue without screen");
+    appendBoot("2/5 TFT=FAIL; ");
     JL_LOGE(LOG_MOD_SYSTEM, SYS_LOG_BOOT_STOP_TFT,
               LOG_SERIAL_TEXT("TFT init failed; continue without screen, network still starts"));
   } else {
     TFT.showAiHome();
     Serial.println("[BOOT] 2/5 TFT init OK, UI drawn");
+    appendBoot("2/5 TFT=OK; ");
   }
 #else
   // TFT_ENABLE=0 只是临时降级：屏幕仍接在主板 11/12/16/17/18/21，只是本固件不驱动它。
@@ -78,8 +103,12 @@ void setup() {
   // WiFi 是唯一通道：上电默认作 STA 连手机热点；AP 只在连续 3 次退避重连失败后兜底。
   // 凭据不持久化：App 经 TCP 8080 下发的凭据只存 RAM，0xC8 提交后才换网。
   Serial.println("[BOOT] 3/5 WiFi STA start");
+  appendBoot("3/5 WIFI=");
   if (!Comm.begin()) {
     Serial.println("[BOOT] 3/5 WiFi STA start FAIL; local stop logic still runs");
+    appendBoot("FAIL; ");
+  } else {
+    appendBoot("OK; ");
   }
 
   // 运动层：Motor 先把 STBY 拉低、PWM 归零，舵机（GPIO13/14）一并就绪；
@@ -102,14 +131,18 @@ void setup() {
   // 音频 + AI 统一由 AiManager 拉起：先音频底层（音响 → 麦克风 → 采集泵），再 AI 链路。
   // 音频失败只记录日志并继续运行，不重启、不回退前面的初始化。
   Serial.println("[BOOT] 4/5 AUDIO init start");
+  appendBoot("4/5 AUDIO=");
   Ai.begin();
+  appendBoot(Ai.audioReady() ? "OK; " : "FAIL; ");
 
   // 语音轻量帧通道：独立 UDP 8888，与 ctrl 的 TCP 8080 互不相干。
   Serial.println("[BOOT] 5/5 VOICE udp start");
   Comm.beginVoice();
+  appendBoot("5/5 VOICE=OK; ");
 
   // 上电刻意不出声：不排队任何提示音/测试音，需要试听由 App 发 CMD_AUDIO_TEST。
   Serial.println("[BOOT] 5/5 ready");
+  appendBoot("ready");
   JL_LOGI(LOG_MOD_SYSTEM, SYS_LOG_READY,
            LOG_SERIAL_TEXT("Display ready. Waiting for WiFi commands."));
 }
