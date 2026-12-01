@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 日志导出文件写在 cacheDir/export/（见 LogExporter），通过 FileProvider 分享出去 -->
+    <cache-path
+        name="export"
+        path="export/" />
+</paths>

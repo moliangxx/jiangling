@@ -34,6 +34,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 日志导出：把 cache/export 下的日志文件以 content:// 授权给微信/邮件等分享目标。
+             authorities 与 LogExporter 里 FileProvider.getUriForFile 的 packageName.fileprovider 一致。 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.example.jiangling.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

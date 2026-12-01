@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.jiangling.data.MainViewModel
 import com.example.jiangling.data.log.Log
+import com.example.jiangling.data.log.LogExporter
 import com.example.jiangling.util.M
 import kotlin.math.abs
 import com.example.jiangling.util.U
@@ -74,6 +75,7 @@ fun LogCompose(viewModel: MainViewModel, onBack: () -> Unit) {
     var showDateDialog by remember { mutableStateOf(false) }                        // 日期弹窗开关
     var levelFilter by remember { mutableStateOf(M.LOG_LEVEL_DEBUG) }                // 等级筛选，默认 D
     var showLevelMenu by remember { mutableStateOf(false) }                         // 等级下拉开关
+    var showExportDialog by remember { mutableStateOf(false) }                      // 导出格式弹窗开关
 
     // ======== 从 ViewModel 读数据 ========
     val logs by viewModel.logs.collectAsState()
@@ -183,6 +185,15 @@ fun LogCompose(viewModel: MainViewModel, onBack: () -> Unit) {
             ) {
                 Text(text = "清空当前", style = MaterialTheme.typography.labelLarge)
             }
+
+            // ---- ⑤ 导出：当前查询范围的全部日志（忽略等级筛选），选 TXT / JSON 后系统分享 ----
+            TextButton(
+                onClick = { showExportDialog = true },
+                enabled = logs.isNotEmpty(),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(text = "导出 ${logs.size}", style = MaterialTheme.typography.labelLarge)
+            }
         }
 
         Spacer(Modifier.height(10.dp))//view:layout_width = 10dp,layout_height = wrap_content,高度占位，也等效下面控件layout_marginTop = 10dp
@@ -244,6 +255,40 @@ fun LogCompose(viewModel: MainViewModel, onBack: () -> Unit) {
                 showDateDialog = false
             },
             onDismiss = { showDateDialog = false }
+        )
+    }
+
+    // 导出格式弹窗：两种格式都写到 cache/export 下，再走系统分享发给微信/文件传输助手
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text("导出日志") },
+            text = {
+                Text(
+                    "当前查询范围共 ${logs.size} 条（导出全部等级，不受页面筛选影响）。\n" +
+                        "选择格式后打开系统分享，可直接发微信/文件传输助手。"
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val result = LogExporter.export(context, logs, LogExporter.Format.JSON)
+                    when (result) {
+                        is LogExporter.Result.Ok -> U.t(context, "已生成 ${result.fileName}（${result.count} 条）")
+                        is LogExporter.Result.Fail -> U.t(context, "导出失败：${result.message}")
+                    }
+                    showExportDialog = false
+                }) { Text("JSON") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    val result = LogExporter.export(context, logs, LogExporter.Format.TXT)
+                    when (result) {
+                        is LogExporter.Result.Ok -> U.t(context, "已生成 ${result.fileName}（${result.count} 条）")
+                        is LogExporter.Result.Fail -> U.t(context, "导出失败：${result.message}")
+                    }
+                    showExportDialog = false
+                }) { Text("TXT") }
+            }
         )
     }
 }
